@@ -1,0 +1,33 @@
+# prism-vale
+
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/TomSouya/prism-vale/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/TomSouya/prism-vale/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+
+**Prism Vale — The Three Bells** is a tiny pastel open world in one offline HTML file.
+You are a bell-keeper crossing a valley whose three great bells have fallen silent:
+Mint Meadows village with its windmill, the Coral Dunes and their broken arches, and the
+Lavender Highlands terraces above a lagoon — all connected by a cream stone route and
+golden light pillars. Talk to Elder Wren, gather sun shards, ring the three landmark
+bells in order, and light the summit shrine festival. Travel on foot or board the
+sail-cart for the long eastern road. A round minimap and full map, a compass strip, a
+day/night cycle with lamps and stars, rain and drifting-petal weather, 18 collectible
+shards, localStorage autosave, and synthesized WebAudio chimes and bell tolls are all
+included. Three.js is embedded; the page makes no network requests.
+
+## Run it
+
+```sh
+node serve.ts  # then open http://localhost:8080
+# or just open game/index.html in a desktop browser
+```
+
+## Controls
+
+- **W A S D** move, **Shift** run, **Space** jump
+- **Mouse** drag to look (double-click for pointer lock), **wheel** zoom
+- **E** talk / ring a bell / board or leave the sail-cart
+- **M** full map, **T** advance time, **R** change weather, **N** mute
+- Touch: left joystick, JUMP / USE buttons
+
+An entry for make.fun's "Make the best open world game" bounty.
