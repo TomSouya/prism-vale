@@ -41,3 +41,15 @@ A cream stone route winds through all three; light pillars mark the current obje
 - Audio: WebAudio synth wind, footsteps, chimes, deep bell tolls. Mute button.
 - Feedback tiers (game_feel): shard = small pop+chime; bell = medium toll+ring wave;
   festival = large fireworks. Reduced-motion disables shake/firework flashes.
+
+## Echo Stones (side pilgrimage)
+
+Eight singing monoliths stand across the vale — village, meadows, both
+dune reaches, lagoon shore, highland terraces, Starfall Hollow and the
+summit approach. Each is tuned to one note of the valley scale
+(do–re–mi–sol–la–high do–high re–high mi); stand in its listening
+circle and press E to strike it. The rune ring kindles, the tuning
+crystal spins faster, and the HUD and map track the count. Wake all
+eight and aurora ribbons unfurl over the rim mountains for the rest of
+the crossing. Progress persists in the save, alongside shards, petals
+and bells, and the festival tally mentions how many stones you woke.

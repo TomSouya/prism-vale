@@ -53,7 +53,7 @@ body.photo #stats,body.photo #mapWrap,body.photo #compass,body.photo #quest,body
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="compass" class="plaque"><div id="compassInner"></div></div>
-<div id="stats" class="plaque"><div class="lbl">Sun shards</div><span id="shardCt">◆ 0 / 18</span><div class="lbl" style="margin-top:4px">Moon petals</div><span id="petalCt">✿ 0 / 12</span><div class="lbl" style="margin-top:4px">Sky</div><span id="skyCt">☀ Morning · Clear</span></div>
+<div id="stats" class="plaque"><div class="lbl">Sun shards</div><span id="shardCt">◆ 0 / 18</span><div class="lbl" style="margin-top:4px">Moon petals</div><span id="petalCt">✿ 0 / 12</span><div class="lbl" style="margin-top:4px">Echo stones</div><span id="echoCt">♪ 0 / 8</span><div class="lbl" style="margin-top:4px">Sky</div><span id="skyCt">☀ Morning · Clear</span></div>
 <div id="mapWrap"><canvas id="minimap" width="296" height="296"></canvas></div>
 <div id="zone"><h2 id="zoneName"></h2><p id="zoneSub"></p></div>
 <div id="toast" class="plaque"></div>
@@ -64,7 +64,7 @@ body.photo #stats,body.photo #mapWrap,body.photo #compass,body.photo #quest,body
 <div id="bigmap" class="hidden"><canvas id="bigmapCv" width="880" height="880"></canvas></div>
 <div id="title" class="overlay"><div class="card plaque">
 <h3>A tiny open world</h3><h1>Prism Vale</h1>
-<p>The valley's three great bells have fallen silent. Cross mint meadows, coral dunes and lavender highlands — on foot, by sail-cart, or gliding on your scarf — gather sun shards and moon petals, meet Pip the cartographer, rest in Starfall Hollow, and ring every bell before the festival of lights.</p>
+<p>The valley's three great bells have fallen silent. Cross mint meadows, coral dunes and lavender highlands — on foot, by sail-cart, or gliding on your scarf — gather sun shards and moon petals, meet Pip the cartographer, rest in Starfall Hollow, wake the eight singing echo stones, and ring every bell before the festival of lights.</p>
 <button class="btn" id="btnPlay">▶ &nbsp;Begin the crossing</button>
 <button class="btn alt hidden" id="btnContinue">Continue saved journey</button>
 <div class="keys"><b>W A S D</b> move &nbsp; <b>Mouse</b> drag / click to look &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump, hold in air to glide<br><b>E</b> talk · ring · board cart &nbsp; <b>M</b> map &nbsp; <b>T</b> time &nbsp; <b>R</b> weather &nbsp; <b>F</b> photo mode &nbsp; <b>Wheel</b> zoom</div>
@@ -407,6 +407,214 @@ const cartWheels=[];
     cartWheels.push(w);});
   ball(.28,0xffc94d,0,5.6,.7,1,cart);
 })();
+// ---------- Echo Stones: eight singing monoliths ----------
+// Long before the three bells were cast, the first keepers raised eight
+// standing stones across the vale and tuned each one to a note of the
+// valley scale. Strike a stone and it answers with its note; wake all
+// eight and the sky itself joins in — ribbons of aurora over the rim
+// mountains, visible from anywhere in Prism Vale. The stones are a
+// side pilgrimage: no bell waits on them, but Pip swears the festival
+// sounds sweeter when the whole scale is singing.
+const ECHO_NOTES=[261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25];
+const ECHO_SYLLABLES=['do','re','mi','sol','la','high do','high re','high mi'];
+const ECHO_SPOTS=[
+  {x:-13,z:63, name:'the Village Echo',  hue:0x7fe0d4},
+  {x:31, z:60, name:'the Meadow Echo',   hue:0xffc94d},
+  {x:57, z:37, name:'the Dune-road Echo',hue:0xf2997a},
+  {x:93, z:-17,name:'the Far Dune Echo', hue:0xe4572e},
+  {x:13, z:-51,name:'the Lagoon Echo',   hue:0x6fc3df},
+  {x:-37,z:-33,name:'the Terrace Echo',  hue:0xb7a6d9},
+  {x:-53,z:51, name:'the Hollow Echo',   hue:0xf4b8c9},
+  {x:-65,z:-65,name:'the Summit Echo',   hue:0x9fe8c0}];
+const echoStones=[];
+const echoState={lit:0,harmony:false};
+function echoStoneMaterial(hue){
+  return new THREE.MeshStandardMaterial({
+    color:0x9aa7ad,emissive:hue,emissiveIntensity:.08,
+    flatShading:true,roughness:.55,metalness:.05});
+}
+function buildEchoStone(spot,index){
+  const gy=groundH(spot.x,spot.z);
+  const g=new THREE.Group();
+  g.position.set(spot.x,gy,spot.z);
+  // every stone faces the village green, the way the first keepers left them
+  g.rotation.y=Math.atan2(0-spot.x,74-spot.z);
+  scene.add(g);
+  const runeMat=echoStoneMaterial(spot.hue);
+  const crystalMat=echoStoneMaterial(spot.hue);
+  // stepped plinth of weathered cream stone
+  cyl(1.9,2.2,.42,0xd9c9a8,0,.21,0,g);
+  cyl(1.45,1.7,.4,0xe6dcc0,0,.6,0,g);
+  // the slab itself, leaning a breath to one side with age
+  const slab=box(1.55,3.7,.58,0xb9c4c6,0,2.55,0,0,g);
+  slab.rotation.z=(index%2?1:-1)*.028;
+  slab.rotation.x=-.045;
+  const cap=box(1.15,.5,.72,0xa7b5b8,0,4.55,0,0,g);
+  cap.rotation.z=Math.PI/4;
+  cap.scale.y=.72;
+  // two shoulder stones flank the slab like patient listeners
+  const left=box(.62,1.7,.5,0xaebbbd,-1.35,1.25,.1,.3,g);
+  left.rotation.z=.09;
+  const right=box(.55,1.35,.46,0xaebbbd,1.32,1.05,.05,-.24,g);
+  right.rotation.z=-.11;
+  // rune ring carved into the face; it kindles when the stone wakes
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.54,.075,8,28),runeMat);
+  ring.position.set(0,3.05,.34);
+  ring.castShadow=true;
+  g.add(ring);
+  // glyph bars under the ring spell the stone's place in the scale:
+  // three bars, raised or lowered by the bits of its index
+  for(let b=0;b<3;b++){
+    const raised=((index>>b)&1)===1;
+    const bar=new THREE.Mesh(BOX,runeMat);
+    bar.scale.set(raised?.62:.34,.11,.09);
+    bar.position.set(raised?0:-.14,2.18-b*.34,.34);
+    g.add(bar);
+  }
+  const dot=new THREE.Mesh(SPH,runeMat);
+  dot.scale.setScalar(.13);
+  dot.position.set(0,3.05,.4);
+  g.add(dot);
+  // a tuning crystal hovers over the cap, turning slowly, faster awake
+  const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.36),crystalMat);
+  crystal.position.set(0,5.35,0);
+  crystal.castShadow=true;
+  g.add(crystal);
+  // a faint listening-circle on the grass marks where to stand
+  const circleMat=new THREE.MeshBasicMaterial({
+    color:spot.hue,transparent:true,opacity:.28,depthWrite:false});
+  const circle=new THREE.Mesh(new THREE.TorusGeometry(2.15,.05,6,40),circleMat);
+  circle.rotation.x=Math.PI/2;
+  circle.position.y=.16;
+  g.add(circle);
+  const stone={
+    x:spot.x,z:spot.z,y:gy,name:spot.name,hue:spot.hue,
+    note:ECHO_NOTES[index],syllable:ECHO_SYLLABLES[index],
+    group:g,crystal:crystal,runeMat:runeMat,crystalMat:crystalMat,
+    circle:circle,circleMat:circleMat,
+    lit:false,pulse:0,phase:index*1.37};
+  echoStones.push(stone);
+  return stone;
+}
+ECHO_SPOTS.forEach(buildEchoStone);
+// Aurora ribbons sleep above the rim until the whole scale is awake.
+const aurora=new THREE.Group();
+aurora.visible=false;
+scene.add(aurora);
+const auroraRibbons=[];
+(function buildAurora(){
+  const hues=[0x7fe0d4,0x9fe8c0,0xb7a6d9,0xf4b8c9,0x6fc3df];
+  for(let i=0;i<hues.length;i++){
+    const geo=new THREE.PlaneGeometry(230,6.5+i*2.2,56,1);
+    const mat=new THREE.MeshBasicMaterial({
+      color:hues[i],transparent:true,opacity:.15,
+      side:THREE.DoubleSide,depthWrite:false});
+    const ribbon=new THREE.Mesh(geo,mat);
+    ribbon.position.set(0,64+i*6.5,-46+i*17);
+    ribbon.rotation.x=.32-i*.05;
+    aurora.add(ribbon);
+    auroraRibbons.push({
+      mesh:ribbon,mat:mat,phase:i*1.9,
+      base:Float32Array.from(geo.attributes.position.array)});
+  }
+})();
+function applyEchoLit(stone){
+  stone.runeMat.emissiveIntensity=1.15;
+  stone.crystalMat.emissiveIntensity=1.35;
+  stone.circleMat.opacity=.65;
+}
+function valeHarmony(announce){
+  if(echoState.harmony)return;
+  echoState.harmony=true;
+  aurora.visible=true;
+  refreshHUD();
+  if(announce){
+    sfx.win();
+    echoStones.forEach((stone,i)=>{
+      setTimeout(()=>burst(stone.x,stone.y+5.4,stone.z,stone.hue,30),i*160);
+    });
+    toast('♪ The whole scale is singing — aurora over Prism Vale! '+
+      'Pip will hear of this.',6400);
+  }
+}
+function ringEchoStone(stone){
+  // a struck stone answers in three partials, like a small stone bell
+  tone(stone.note,2.4,'sine',.16);
+  tone(stone.note*2,1.5,'sine',.06);
+  tone(stone.note*3.01,.8,'sine',.028);
+  stone.pulse=1;
+  burst(stone.x,stone.y+3.1,stone.z,stone.hue,stone.lit?10:24);
+  if(!stone.lit){
+    stone.lit=true;
+    echoState.lit++;
+    applyEchoLit(stone);
+    const left=echoStones.length-echoState.lit;
+    if(left>0){
+      toast('♪ '+stone.name+' wakes — '+stone.syllable+'. '+
+        echoState.lit+' of 8 echo stones singing, '+left+' still sleeping.',4200);
+    }
+    refreshHUD();
+    save();
+    if(left===0)valeHarmony(true);
+  }else{
+    toast('♪ '+stone.name+' hums its '+stone.syllable+' again. '+
+      (echoState.harmony?'The aurora keeps time above you.':
+        echoState.lit+' of 8 stones are awake.'),3400);
+  }
+}
+function nearestEchoStone(radius){
+  let best=null,bestD=radius*radius;
+  for(const stone of echoStones){
+    const d=dist2(S.x,S.z,stone.x,stone.z);
+    if(d<bestD){bestD=d;best=stone;}
+  }
+  return best;
+}
+function updateEchoStones(dt){
+  for(const stone of echoStones){
+    const awake=stone.lit;
+    stone.crystal.rotation.y+=dt*(awake?2.3:.65);
+    stone.crystal.rotation.x=Math.sin(S.time*.9+stone.phase)*.22;
+    stone.crystal.position.y=5.35+
+      Math.sin(S.time*1.55+stone.phase)*(awake?.3:.15);
+    if(stone.pulse>0){
+      stone.pulse=Math.max(0,stone.pulse-dt*.8);
+      const spread=1+(1-stone.pulse)*1.5;
+      stone.circle.scale.set(spread,spread,1);
+      stone.circleMat.opacity=(awake?.65:.28)*stone.pulse+
+        (awake?.3:.12);
+      if(stone.pulse===0){
+        stone.circle.scale.set(1,1,1);
+        stone.circleMat.opacity=awake?.65:.28;
+      }
+    }
+    if(awake){
+      const breathe=.95+Math.sin(S.time*2.1+stone.phase)*.3;
+      stone.runeMat.emissiveIntensity=breathe;
+      stone.crystalMat.emissiveIntensity=breathe+.25;
+    }
+    // a sleeping stone sparkles now and then when the keeper is near,
+    // the way a half-remembered tune surfaces
+    if(S.started&&!awake&&dist2(S.x,S.z,stone.x,stone.z)<150&&
+       rnd()<dt*.7){
+      burst(stone.x,stone.y+3.4,stone.z,stone.hue,3);
+    }
+  }
+  if(aurora.visible){
+    for(const ribbon of auroraRibbons){
+      const pos=ribbon.mesh.geometry.attributes.position;
+      for(let v=0;v<pos.count;v++){
+        const bx=ribbon.base[v*3];
+        const by=ribbon.base[v*3+1];
+        pos.setY(v,by+Math.sin(bx*.045+S.time*.7+ribbon.phase)*2.6);
+        pos.setZ(v,Math.cos(bx*.03+S.time*.45+ribbon.phase)*3.4);
+      }
+      pos.needsUpdate=true;
+      ribbon.mat.opacity=.13+
+        Math.sin(S.time*.6+ribbon.phase)*.05;
+    }
+  }
+}
 // ---------- state / save ----------
 const SAVE_KEY='prism-vale-save-v1';
 const S={started:false,stage:0,shards:0,petals:0,metPip:false,gliding:false,bells:{},x:0,z:84,y:0,vy:0,heading:Math.PI,
@@ -424,13 +632,18 @@ function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(
   {stage:S.stage,shards:S.shards,petals:S.petals,metPip:S.metPip,bells:S.bells,
    x:S.x,z:S.z,cartX:S.cartX,cartZ:S.cartZ,
    clock:S.clock,taken:shards.map(s=>s.taken),
-   petalsTaken:moonPetals.map(p=>p.taken)}));}catch(e){}}
+   petalsTaken:moonPetals.map(p=>p.taken),
+   echoLit:echoStones.map(s=>s.lit)}));}catch(e){}}
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d)return false;
   S.stage=d.stage;S.shards=d.shards;S.bells=d.bells;S.x=d.x;S.z=d.z;
   S.petals=d.petals||0;S.metPip=!!d.metPip;
   S.cartX=d.cartX;S.cartZ=d.cartZ;S.clock=d.clock;
   (d.taken||[]).forEach((t,i)=>{if(t&&shards[i]){shards[i].taken=true;shards[i].mesh.visible=false;shards[i].ring.visible=false;}});
   (d.petalsTaken||[]).forEach((t,i)=>{if(t&&moonPetals[i]){moonPetals[i].taken=true;moonPetals[i].group.visible=false;}});
+  (d.echoLit||[]).forEach((lit,i)=>{
+    if(lit&&echoStones[i]&&!echoStones[i].lit){
+      echoStones[i].lit=true;echoState.lit++;applyEchoLit(echoStones[i]);}});
+  if(echoState.lit>=echoStones.length)valeHarmony(false);
   BELLS.forEach(b=>{if(S.bells[b.id]){b.rung=true;b.pillar.visible=false;}});
   return true;}catch(e){return false;}}
 const hasSave=(()=>{try{return !!localStorage.getItem(SAVE_KEY);}catch(e){return false;}})();
@@ -464,6 +677,7 @@ function objective(){const q=QUESTS[S.stage];
 function refreshHUD(){
   $('shardCt').textContent='◆ '+S.shards+' / 18';
   $('petalCt').textContent='✿ '+S.petals+' / 12'+(S.metPip?'':' · ask Pip');
+  $('echoCt').textContent='♪ '+echoState.lit+' / 8'+(echoState.harmony?' · aurora':'');
   $('questText').textContent=QUESTS[S.stage][0]+(S.stage===1?'  ('+Math.min(S.shards,5)+'/5)':'');
   $('questSub').textContent=QUESTS[S.stage][1];
   const names=['Dawn','Morning','Midday','Afternoon','Dusk','Night'];
@@ -496,6 +710,12 @@ function drawMap(cv,big){const ctx=cv.getContext('2d'),W=cv.width,sc=W/250;
     ctx.beginPath();ctx.arc(px(p.x),pz(p.z),big?6:4,0,7);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.stroke();}});
   label(-20,52,'🌀','#1f6f6b');
+  echoStones.forEach(st=>{ctx.fillStyle=st.lit?'#2ec4a6':'#ffffff';
+    ctx.beginPath();ctx.arc(px(st.x),pz(st.z),big?9:6,0,7);ctx.fill();
+    ctx.strokeStyle='#243b3a';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle=st.lit?'#ffffff':'#2a7f76';
+    ctx.font='700 '+(big?15:10)+'px system-ui';
+    ctx.fillText('♪',px(st.x),pz(st.z)+(big?5:3.5));});
   BELLS.forEach(b=>{ctx.fillStyle=b.rung?'#ffc94d':'#ffffff';
     ctx.beginPath();ctx.arc(px(b.x),pz(b.z),big?15:9,0,7);ctx.fill();
     ctx.strokeStyle='#243b3a';ctx.lineWidth=2;ctx.stroke();
@@ -557,6 +777,9 @@ function currentPrompt(){
   if(near(2,72,4.2))return S.stage===0?'Talk to Elder Wren':'Talk to Elder Wren';
   if(near(PIP.x,PIP.z,4.2))return S.metPip?'Talk to Pip the cartographer':'Meet Pip the cartographer';
   for(const b of BELLS)if(near(b.x,b.z,4.6))return b.rung?b.name+' (already singing)':'Ring the '+b.name;
+  const echoNear=nearestEchoStone(4.6);
+  if(echoNear)return echoNear.lit?
+    'Strike '+echoNear.name+' again':'Wake '+echoNear.name;
   if(near(S.cartX,S.cartZ,4.4))return'Board the sail-cart';
   if(near(-86,-90,5.5))return S.stage===5?'Light the festival':'Summit shrine';
   return null;}
@@ -583,6 +806,8 @@ function interact(){
       (12-S.petals)+' petals still out there. Hold Space while falling and your scarf will glide you over the terraces.')+'”',4600);
     return;}
   for(const b of BELLS)if(near(b.x,b.z,4.6)){ringBell(b);return;}
+  const echoStone=nearestEchoStone(4.6);
+  if(echoStone){ringEchoStone(echoStone);return;}
   if(near(S.cartX,S.cartZ,4.4)){S.inCart=true;sfx.pop();
     toast('Aboard! W/S drive, A/D steer, E to hop off. The sail loves the eastern road.',4200);return;}
   if(near(-86,-90,5.5)){
@@ -602,7 +827,8 @@ let fireworkTimer=0;
 function festival(){S.won=true;setStage(6);sfx.win();
   BELLS.forEach(b=>sfx.bell(BELL_FREQ[b.id]));
   $('winText').textContent='All three bells are singing over Prism Vale. You gathered '+S.shards+
-    ' of 18 sun shards and '+S.petals+' of 12 moon petals on the crossing'+
+    ' of 18 sun shards, '+S.petals+' of 12 moon petals and woke '+
+    echoState.lit+' of 8 echo stones on the crossing'+
     (S.metPip?', and Pip has already inked your route into the atlas':'')+
     '. The festival of lights begins — thank you, bell-keeper.';
   $('win').classList.remove('hidden');fireworkTimer=14;}
@@ -770,6 +996,7 @@ function frame(){
     mapTimer-=dt;if(mapTimer<0){mapTimer=.14;drawMap($('minimap'),false);
       if(!$('bigmap').classList.contains('hidden'))drawMap($('bigmapCv'),true);}}
   windmillBlades.rotation.z+=dt*.55;
+  updateEchoStones(dt);
   elder.position.y=groundH(2,72)+Math.sin(S.time*1.8)*.06;
   elder.userData.armR.rotation.x=Math.sin(S.time*2.2)*.5-.6;
   pip.position.y=groundH(PIP.x,PIP.z)+Math.sin(S.time*2.1+1)*.05;
@@ -828,5 +1055,6 @@ $('btnContinue').onclick=()=>begin(true);
 refreshHUD();frame();
 // test hooks (state only, no cheats in UI)
 window.__game={S,BELLS,shards,petals:moonPetals,PIP,HOLLOW,begin,interact,ringBell,groundH,
+  echoStones,echoState,ringEchoStone,aurora,
   teleport(x,z){S.x=x;S.z=z;S.y=groundH(x,z);}};
 </script></body></html>
