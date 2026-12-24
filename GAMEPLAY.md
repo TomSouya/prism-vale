@@ -17,9 +17,20 @@ A cream stone route winds through all three; light pillars mark the current obje
 5. Climb to the Highlands and ring the Highland Bell.
 6. Return to the shrine: festival of lights, score = shards + time, play again / free roam.
 
+## Side discoveries
+- **Starfall Hollow** (west of the village): firefly pond, glowing mushrooms that
+  brighten after dusk, standing stones, pink canopy, signpost back to the route.
+- **Pip the cartographer** camps by the dune arch; first talk inks all 12 moon
+  petals onto the map as pink dots.
+- **Moon petals**: second optional collection (12), HUD counter, saved; the
+  festival card reports shards + petals.
+
 ## Systems
 - Movement: WASD + mouse-drag orbit (click for pointer-lock), Shift run, Space jump,
-  wheel zoom; mobile joystick + jump/interact buttons.
+  hold Space while falling to **glide** on the scarf (slow descent + forward sail,
+  arms out, ribbon flared), wheel zoom; mobile joystick + jump/interact buttons.
+- Wildlife: birds circle three thermals flapping; rabbits hop loops by burrows.
+- Photo mode: F hides the HUD.
 - Vehicle: sail-cart with sail, spinning wheels, faster than running, E board/leave.
 - Day/night cycle (sun, sky, lamps, stars) + weather (clear / rain / drifting petals),
   keys T and R to shift them, both shown on the HUD medallion.
