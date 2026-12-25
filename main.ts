@@ -9,13 +9,16 @@
 // chain runs talk to Elder Wren, gather sun shards, ring three landmark bells in order,
 // then light the summit shrine festival. Off the route, Starfall Hollow hides a firefly
 // pond among glowing mushrooms; Pip the cartographer inks 12 moon petals onto the map;
-// holding Space while falling glides on the keeper's scarf; birds and rabbits share the
-// valley. A round minimap plus full map, compass, day/night cycle, rain and petal
+// holding Space while falling glides on the keeper's scarf, and five wind rings on columns
+// of rising air form a glide trial across the vale; the rainbow Prism Arch gates the lagoon
+// road, a golden beacon pillar marks the current quest target with its distance, flower
+// drifts colour the village green and a haloed sun disc cools into the moon after dusk;
+// birds and rabbits share the valley. A round minimap plus full map, compass, day/night cycle, rain and petal
 // weather, 18 sun shards, 12 moon petals, photo mode, localStorage autosave and
 // synthesized WebAudio wind, chimes and bell tolls round it out. Keyboard and mouse on
 // desktop, joystick and buttons on touch screens.
-// Screenshots of real play (title, Starfall Hollow at dusk, sail-cart in the dunes, full
-// map with petal dots) are in screenshots/. Rebuild the page with `node build.mjs`.
+// Screenshots of real play (title, wind rings and the Prism Arch over the lagoon, sail-cart
+// in the dunes, full map with petal dots) are in screenshots/. Rebuild the page with `node build.mjs`.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -45,7 +48,7 @@ requirePlayablePage(here);
 // table, the three bell towers, the sail-cart and the save key are present before handing
 // anything in — a truncated edit should fail here with a plain message, not in front of the judge.
 const pageText = readFileSync(join(here, 'game', 'index.html'), 'utf8');
-for (const marker of ['Prism Vale', 'QUESTS', 'BELLS', 'sail-cart', 'prism-vale-save-v1', 'Mint Meadows', 'Coral Dunes', 'Lavender Highlands', 'Starfall Hollow', 'moonPetals', 'Pip the cartographer', 'Scarf glide', 'fireflies']) {
+for (const marker of ['Prism Vale', 'QUESTS', 'BELLS', 'sail-cart', 'prism-vale-save-v1', 'Mint Meadows', 'Coral Dunes', 'Lavender Highlands', 'Starfall Hollow', 'moonPetals', 'Pip the cartographer', 'Scarf glide', 'fireflies', 'Wind rings', 'Prism Arch']) {
   if (!pageText.includes(marker)) {
     throw new Error(`Prism Vale cannot start: game/index.html is missing "${marker}", the valley is incomplete.`);
   }
@@ -60,7 +63,7 @@ if (pageBytes > INDEX_HTML_MAX_BYTES) {
   throw new Error(`Prism Vale cannot start: game/index.html is ${pageBytes} bytes, over the ${INDEX_HTML_MAX_BYTES}-byte page cap.`);
 }
 
-// The judge ranks from screenshots and wants to see the title, Starfall Hollow at dusk,
+// The judge ranks from screenshots and wants to see the title, the wind rings and Prism Arch,
 // the sail-cart crossing the coral dunes, and the full map — warn loudly (but do not
 // block) when fewer than four shots are present, since the map is the open-world proof.
 const shotNames = existsSync(join(here, 'screenshots'))

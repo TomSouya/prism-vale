@@ -7,7 +7,11 @@ fallen silent. Ring them again before the festival of lights.
 1. **Mint Meadows** (south): village, windmill, elder, first bell tower.
 2. **Coral Dunes** (east): broken arches, obelisks, second bell, sail-cart track.
 3. **Lavender Highlands** (north-west): terraced ruins, lagoon, third bell, summit shrine.
-A cream stone route winds through all three; light pillars mark the current objective.
+A cream stone route winds through all three; a golden beacon pillar with a bobbing
+coral diamond always stands over the current quest target, and the quest ribbon shows
+its live distance in metres. Where the route leaves the meadows for the lagoon shore
+it passes under the **Prism Arch**, a rainbow gate of seven coloured arcs between two
+crystal pillars, labelled on the full map.
 
 ## Core loop / quest chain (task always visible on the quest ribbon + map)
 1. Talk to Elder Wren in the village (E).
@@ -32,7 +36,8 @@ A cream stone route winds through all three; light pillars mark the current obje
 - Wildlife: birds circle three thermals flapping; rabbits hop loops by burrows.
 - Photo mode: F hides the HUD.
 - Vehicle: sail-cart with sail, spinning wheels, faster than running, E board/leave.
-- Day/night cycle (sun, sky, lamps, stars) + weather (clear / rain / drifting petals),
+- Day/night cycle (haloed sun disc that cools into the moon, sky, lamps, stars,
+  flower drifts around the village green) + weather (clear / rain / drifting petals),
   keys T and R to shift them, both shown on the HUD medallion.
 - Map: round minimap (zones, route, player arrow, objective) + M full map overlay.
 - Collectibles: 18 sun shards, chime + particle pop, counted on HUD.
@@ -41,6 +46,16 @@ A cream stone route winds through all three; light pillars mark the current obje
 - Audio: WebAudio synth wind, footsteps, chimes, deep bell tolls. Mute button.
 - Feedback tiers (game_feel): shard = small pop+chime; bell = medium toll+ring wave;
   festival = large fireworks. Reduced-motion disables shake/firework flashes.
+
+## Wind rings (glide trial)
+
+Five glowing hoops hang over the vale — by the windmill, above the great dune arch,
+over the lagoon, on the highland terraces and before the summit shrine. Each rides a
+column of rising air, visible as a shimmering shaft with a ring on the ground. Jump
+beneath a hoop and hold Space: the updraft spirals your scarf up through its heart.
+Threading a ring lights it gold for good (arpeggio, particles, HUD counter, hollow
+map marker turns solid, saved); thread all five for a vale-wide celebration, and the
+festival tally reports how many you threaded.
 
 ## Echo Stones (side pilgrimage)
 

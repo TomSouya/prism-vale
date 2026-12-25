@@ -53,7 +53,7 @@ body.photo #stats,body.photo #mapWrap,body.photo #compass,body.photo #quest,body
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="compass" class="plaque"><div id="compassInner"></div></div>
-<div id="stats" class="plaque"><div class="lbl">Sun shards</div><span id="shardCt">◆ 0 / 18</span><div class="lbl" style="margin-top:4px">Moon petals</div><span id="petalCt">✿ 0 / 12</span><div class="lbl" style="margin-top:4px">Echo stones</div><span id="echoCt">♪ 0 / 8</span><div class="lbl" style="margin-top:4px">Sky</div><span id="skyCt">☀ Morning · Clear</span></div>
+<div id="stats" class="plaque"><div class="lbl">Sun shards</div><span id="shardCt">◆ 0 / 18</span><div class="lbl" style="margin-top:4px">Moon petals</div><span id="petalCt">✿ 0 / 12</span><div class="lbl" style="margin-top:4px">Echo stones</div><span id="echoCt">♪ 0 / 8</span><div class="lbl" style="margin-top:4px">Wind rings</div><span id="ringCt">◎ 0 / 5</span><div class="lbl" style="margin-top:4px">Sky</div><span id="skyCt">☀ Morning · Clear</span></div>
 <div id="mapWrap"><canvas id="minimap" width="296" height="296"></canvas></div>
 <div id="zone"><h2 id="zoneName"></h2><p id="zoneSub"></p></div>
 <div id="toast" class="plaque"></div>
@@ -64,10 +64,10 @@ body.photo #stats,body.photo #mapWrap,body.photo #compass,body.photo #quest,body
 <div id="bigmap" class="hidden"><canvas id="bigmapCv" width="880" height="880"></canvas></div>
 <div id="title" class="overlay"><div class="card plaque">
 <h3>A tiny open world</h3><h1>Prism Vale</h1>
-<p>The valley's three great bells have fallen silent. Cross mint meadows, coral dunes and lavender highlands — on foot, by sail-cart, or gliding on your scarf — gather sun shards and moon petals, meet Pip the cartographer, rest in Starfall Hollow, wake the eight singing echo stones, and ring every bell before the festival of lights.</p>
+<p>The valley's three great bells have fallen silent. Cross mint meadows, coral dunes and lavender highlands — on foot, by sail-cart, or gliding on your scarf — gather sun shards and moon petals, meet Pip the cartographer, rest in Starfall Hollow, wake the eight singing echo stones, thread the five wind rings on their updrafts, pass under the rainbow Prism Arch, and ring every bell before the festival of lights.</p>
 <button class="btn" id="btnPlay">▶ &nbsp;Begin the crossing</button>
 <button class="btn alt hidden" id="btnContinue">Continue saved journey</button>
-<div class="keys"><b>W A S D</b> move &nbsp; <b>Mouse</b> drag / click to look &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump, hold in air to glide<br><b>E</b> talk · ring · board cart &nbsp; <b>M</b> map &nbsp; <b>T</b> time &nbsp; <b>R</b> weather &nbsp; <b>F</b> photo mode &nbsp; <b>Wheel</b> zoom</div>
+<div class="keys"><b>W A S D</b> move &nbsp; <b>Mouse</b> drag / click to look &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump, hold in air to glide (ride the updraft under a wind ring)<br><b>E</b> talk · ring · board cart &nbsp; <b>M</b> map &nbsp; <b>T</b> time &nbsp; <b>R</b> weather &nbsp; <b>F</b> photo mode &nbsp; <b>Wheel</b> zoom</div>
 </div></div>
 <div id="win" class="overlay hidden"><div class="card plaque">
 <h3>Festival of lights</h3><h1>🔔🔔🔔</h1>
@@ -239,10 +239,17 @@ const starGeo=new THREE.BufferGeometry();{const p=[];
   for(let i=0;i<700;i++){const a=rnd()*Math.PI*2,e=rnd()*Math.PI*.48,r=380;
     p.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r+8,Math.sin(a)*Math.cos(e)*r);}
   starGeo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));}
-const starMat=new THREE.PointsMaterial({color:0xffffff,size:1.7,transparent:true,opacity:0});
+const starMat=new THREE.PointsMaterial({color:0xffffff,size:1.7,transparent:true,opacity:0,fog:false});
 scene.add(new THREE.Points(starGeo,starMat));
-const moon=ball(9,0xfff6e0,-160,120,-240,1);moon.castShadow=false;
-moon.material=new THREE.MeshBasicMaterial({color:0xfff6e0});
+// sun disc with a soft halo; after dusk the same disc cools into the moon
+const sunDisc=new THREE.Group();scene.add(sunDisc);
+const sunCore=new THREE.Mesh(new THREE.SphereGeometry(11,20,14),
+  new THREE.MeshBasicMaterial({color:0xfff3c4,fog:false}));
+const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(19,20,14),
+  new THREE.MeshBasicMaterial({color:0xffdf8a,transparent:true,opacity:.20,fog:false,depthWrite:false}));
+const sunHalo2=new THREE.Mesh(new THREE.SphereGeometry(30,20,14),
+  new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.09,fog:false,depthWrite:false}));
+sunDisc.add(sunHalo2);sunDisc.add(sunHalo);sunDisc.add(sunCore);
 // weather particles
 function makeParticles(n,color,size){const g=new THREE.BufferGeometry(),p=new Float32Array(n*3);
   for(let i=0;i<n;i++){p[i*3]=(rnd()-.5)*90;p[i*3+1]=rnd()*34;p[i*3+2]=(rnd()-.5)*90;}
@@ -326,6 +333,200 @@ const moonPetals=PETAL_POS.map((p,i)=>{const y=groundH(p[0],p[1]);
     petal.rotation.y=-a;petal.rotation.z=.5;petal.castShadow=true;g.add(petal);}
   ball(.24,0xfff6e0,0,.06,0,.8,g);
   return{x:p[0],z:p[1],y:y+1.25,group:g,taken:false,phase:i*2.1};});
+
+// ---------- flower meadows around the village ----------
+// Hundreds of small pastel blooms in drifts around the village green and the
+// meadow route: two InstancedMeshes (stems + heads), so the whole flower sea
+// costs two draw calls.
+(function flowerMeadows(){
+  const clusters=[[-24,72],[18,78],[-16,44],[26,52],[-30,86],[30,88],[4,40],[-38,52],[38,66],[-6,96]];
+  const spots=[];
+  for(const c of clusters){
+    for(let i=0;i<38;i++){
+      const x=c[0]+(rnd()-.5)*17,z=c[1]+(rnd()-.5)*13;
+      if(ROUTE.some(q=>dist2(x,z,q[0],q[1])<13))continue;
+      if(Math.hypot(x,z-74)<4.5)continue;
+      spots.push([x,z]);
+    }
+  }
+  const stemGeo=new THREE.CylinderGeometry(.035,.05,.72,5);
+  const headGeo=new THREE.SphereGeometry(.17,7,6);
+  const stems=new THREE.InstancedMesh(stemGeo,mat(0x4da873),spots.length);
+  const heads=new THREE.InstancedMesh(headGeo,
+    new THREE.MeshStandardMaterial({flatShading:true,roughness:.85}),spots.length);
+  const dummy=new THREE.Object3D(),col=new THREE.Color();
+  const palette=[0xf4b8c9,0xfff6e0,0xffc94d,0xb7a6d9,0xf2997a,0xf8cdd9];
+  spots.forEach((sp,i)=>{
+    const y=groundH(sp[0],sp[1]),sc=.75+rnd()*.7;
+    dummy.position.set(sp[0],y+.34*sc,sp[1]);
+    dummy.scale.set(sc,sc,sc);dummy.rotation.set((rnd()-.5)*.3,0,(rnd()-.5)*.3);
+    dummy.updateMatrix();stems.setMatrixAt(i,dummy.matrix);
+    dummy.position.y=y+.72*sc;dummy.scale.set(sc,sc*.62,sc);
+    dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+    heads.setColorAt(i,col.setHex(palette[i%palette.length]));
+  });
+  stems.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;
+  if(heads.instanceColor)heads.instanceColor.needsUpdate=true;
+  scene.add(stems);scene.add(heads);
+})();
+// ---------- Prism Arch: the rainbow gate to the lagoon ----------
+// Where the cream route leaves the meadows for the lagoon shore, the first
+// keepers raised a gate of seven coloured arcs between two crystal pillars.
+// Every crossing passes under it; on a clear morning the hanging prisms
+// scatter the light across the road.
+const PRISM_ARCH={x:-14,z:-43};
+(function prismArch(){
+  const gy=groundH(PRISM_ARCH.x,PRISM_ARCH.z);
+  const g=new THREE.Group();
+  g.position.set(PRISM_ARCH.x,gy,PRISM_ARCH.z);
+  g.rotation.y=-1.95; // opening faces along the route, south-east to north-west
+  scene.add(g);
+  const R=6.6,springY=6.4;
+  const rainbow=[0xe4572e,0xf2997a,0xffc94d,0x7cc793,0x2a9d8f,0x6fc3df,0x8c6bb8];
+  rainbow.forEach((hue,i)=>{
+    const seg=new THREE.Mesh(
+      new THREE.TorusGeometry(R,.58,10,7,Math.PI/7+.012),
+      new THREE.MeshStandardMaterial({color:hue,emissive:hue,
+        emissiveIntensity:.32,flatShading:true,roughness:.6}));
+    seg.position.y=springY;seg.rotation.z=i*Math.PI/7;
+    seg.castShadow=true;g.add(seg);
+  });
+  // a slim cream inner arc ties the colours together
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(R-.95,.2,8,36,Math.PI),
+    mat(0xf6ebd8));
+  inner.position.y=springY;inner.castShadow=true;g.add(inner);
+  // crystal pillars, sunk deep so the gate never floats on the slope
+  [-1,1].forEach(side=>{
+    const px=side*R;
+    const wx=PRISM_ARCH.x+Math.cos(-1.95)*px,wz=PRISM_ARCH.z-Math.sin(-1.95)*px;
+    const drop=gy-groundH(wx,wz);
+    const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.95,1.45,springY+3.4,6),
+      new THREE.MeshStandardMaterial({color:side<0?0x7fe0d4:0xb7a6d9,
+        emissive:side<0?0x2a9d8f:0x8c6bb8,emissiveIntensity:.45,flatShading:true}));
+    pillar.position.set(px,(springY-3.4)/2-drop*.4,0);
+    pillar.castShadow=true;g.add(pillar);
+    const foot=new THREE.Mesh(new THREE.OctahedronGeometry(1.15),
+      pillar.material);
+    foot.position.set(px,.4-drop*.4,0);foot.castShadow=true;g.add(foot);
+    const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.85),pillar.material);
+    cap.position.set(px,springY+.9,0);cap.castShadow=true;g.add(cap);
+  });
+  // prism gems hang from the arc and catch the light
+  for(let i=0;i<5;i++){
+    const a=Math.PI*(.18+.16*i);
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.42),
+      new THREE.MeshStandardMaterial({color:rainbow[i+1],emissive:rainbow[i+1],
+        emissiveIntensity:.85,flatShading:true}));
+    gem.position.set(Math.cos(a)*(R-.95),springY+Math.sin(a)*(R-.95)-.75,0);
+    gem.scale.y=1.7;g.add(gem);
+  }
+  const crown=new THREE.Mesh(new THREE.OctahedronGeometry(1.05),
+    new THREE.MeshStandardMaterial({color:0xfff6e0,emissive:0xffc94d,
+      emissiveIntensity:.9,flatShading:true}));
+  crown.position.set(0,springY+R+1.1,0);crown.scale.y=1.55;crown.castShadow=true;
+  g.add(crown);
+  PRISM_ARCH.group=g;PRISM_ARCH.crown=crown;
+})();
+// ---------- Wind rings: five hoops on the valley updrafts ----------
+// The bell-keepers' old glide trial. Five glowing hoops hang over the vale,
+// each on a column of rising air: jump beneath one, hold Space, and the
+// updraft spirals your scarf up through the ring. Threading a ring lights
+// it gold for good; thread all five and the festival hears about it.
+const WIND_RING_SPOTS=[
+  {x:-14,z:50, alt:8,  hue:0xffc94d,name:'the Windmill Ring', yaw:.5},
+  {x:70, z:20, alt:12, hue:0xf2997a,name:'the Dune Arch Ring',yaw:-.4},
+  {x:-6, z:-72,alt:9,  hue:0x7fe0d4,name:'the Lagoon Ring',   yaw:.2},
+  {x:-52,z:-52,alt:10, hue:0xb7a6d9,name:'the Terrace Ring',  yaw:.9},
+  {x:-80,z:-84,alt:11, hue:0xf4b8c9,name:'the Shrine Ring',   yaw:-.7}];
+const windRings=[];
+function buildWindRing(spot,index){
+  const gy=groundH(spot.x,spot.z),cy=gy+spot.alt;
+  const g=new THREE.Group();g.position.set(spot.x,cy,spot.z);scene.add(g);
+  const ringMat=new THREE.MeshStandardMaterial({color:spot.hue,
+    emissive:spot.hue,emissiveIntensity:.95,flatShading:true,roughness:.4});
+  const hoop=new THREE.Group();g.add(hoop);
+  const torus=new THREE.Mesh(new THREE.TorusGeometry(3.2,.2,10,40),ringMat);
+  torus.castShadow=true;hoop.add(torus);
+  const innerMat=new THREE.MeshBasicMaterial({color:0xfff6e0,transparent:true,opacity:.75});
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(2.72,.06,8,40),innerMat);
+  hoop.add(inner);
+  const discMat=new THREE.MeshBasicMaterial({color:spot.hue,transparent:true,
+    opacity:.07,side:THREE.DoubleSide,depthWrite:false});
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(3.05,32),discMat);
+  hoop.add(disc);
+  // four gems ride the rim so the hoop reads from far away, edge-on or not
+  const gems=[];
+  for(let k=0;k<4;k++){
+    const a=k*Math.PI/2+.4;
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.42),ringMat);
+    gem.position.set(Math.cos(a)*3.2,Math.sin(a)*3.2,0);
+    gem.scale.y=1.5;hoop.add(gem);gems.push(gem);
+  }
+  // the updraft column: a faint shimmering shaft from ground to hoop
+  const shaftMat=new THREE.MeshBasicMaterial({color:spot.hue,transparent:true,
+    opacity:.038,side:THREE.DoubleSide,depthWrite:false});
+  const shaft=new THREE.Mesh(
+    new THREE.CylinderGeometry(2.7,3.4,spot.alt,18,1,true),shaftMat);
+  shaft.position.set(spot.x,gy+spot.alt/2,spot.z);scene.add(shaft);
+  const baseRing=new THREE.Mesh(new THREE.TorusGeometry(3.1,.09,8,36),
+    new THREE.MeshBasicMaterial({color:spot.hue,transparent:true,opacity:.5}));
+  baseRing.rotation.x=Math.PI/2;baseRing.position.set(spot.x,gy+.3,spot.z);
+  scene.add(baseRing);
+  const ring={x:spot.x,z:spot.z,y:cy,gy:gy,alt:spot.alt,hue:spot.hue,
+    name:spot.name,yaw:spot.yaw,group:g,hoop:hoop,ringMat:ringMat,
+    innerMat:innerMat,discMat:discMat,shaftMat:shaftMat,baseRing:baseRing,
+    gems:gems,passed:false,phase:index*1.73,flash:0};
+  windRings.push(ring);return ring;
+}
+WIND_RING_SPOTS.forEach(buildWindRing);
+function applyRingPassed(ring){
+  ring.ringMat.emissiveIntensity=1.7;
+  ring.discMat.opacity=.16;
+  ring.shaftMat.opacity=.02;
+  ring.baseRing.material.opacity=.85;
+}
+function passWindRing(ring){
+  ring.passed=true;ring.flash=1;S.rings++;
+  applyRingPassed(ring);
+  // a rising arpeggio, one step higher for each ring threaded
+  const base=659.25*Math.pow(2,(S.rings-1)*2/12);
+  tone(base,.5,'sine',.13);setTimeout(()=>tone(base*1.5,.55,'sine',.11),90);
+  setTimeout(()=>tone(base*2,.7,'sine',.09),190);
+  burst(ring.x,ring.y,ring.z,ring.hue,40);
+  burst(ring.x,ring.y,ring.z,0xfff6e0,18);
+  refreshHUD();save();
+  if(S.rings>=windRings.length){
+    sfx.win();
+    windRings.forEach((r,i)=>setTimeout(()=>burst(r.x,r.y,r.z,r.hue,34),i*180));
+    toast('◎ All five wind rings threaded! The whole vale saw that, keeper — '+
+      'the festival will sing your name.',6400);
+  }else{
+    toast('◎ '+ring.name+' threaded — wind rings '+S.rings+' of 5. '+
+      'The updrafts remember you now.',4200);
+  }
+}
+function updateWindRings(dt){
+  for(const ring of windRings){
+    // slow sway + breathing scale; rim gems counter-spin for sparkle
+    ring.hoop.rotation.y=ring.yaw+Math.sin(S.time*.45+ring.phase)*.38;
+    ring.hoop.rotation.x=Math.sin(S.time*.6+ring.phase)*.07;
+    const breathe=1+Math.sin(S.time*1.8+ring.phase)*.045+
+      (ring.flash>0?ring.flash*.22:0);
+    ring.hoop.scale.setScalar(breathe);
+    ring.group.position.y=ring.y+Math.sin(S.time*1.1+ring.phase)*.35;
+    ring.gems.forEach((gem,k)=>{gem.rotation.y+=dt*(ring.passed?3.2:1.4);});
+    ring.shaftMat.opacity=(ring.passed?.02:.038)+
+      Math.sin(S.time*2.4+ring.phase)*.012;
+    if(ring.flash>0)ring.flash=Math.max(0,ring.flash-dt*.9);
+    // motes spiral up the shaft when the keeper is close enough to try
+    if(S.started&&dist2(S.x,S.z,ring.x,ring.z)<420&&rnd()<dt*3.2){
+      const a=rnd()*Math.PI*2;
+      burst(ring.x+Math.cos(a)*2.2,ring.gy+1+rnd()*3,ring.z+Math.sin(a)*2.2,
+        ring.hue,2);
+    }
+  }
+}
+
 // ---------- ambient wildlife: circling birds + hopping rabbits ----------
 const birds=[];
 for(let i=0;i<9;i++){const g=new THREE.Group();scene.add(g);
@@ -617,7 +818,7 @@ function updateEchoStones(dt){
 }
 // ---------- state / save ----------
 const SAVE_KEY='prism-vale-save-v1';
-const S={started:false,stage:0,shards:0,petals:0,metPip:false,gliding:false,bells:{},x:0,z:84,y:0,vy:0,heading:Math.PI,
+const S={started:false,stage:0,shards:0,petals:0,rings:0,metPip:false,gliding:false,bells:{},x:0,z:84,y:0,vy:0,heading:Math.PI,
   cartX:26,cartZ:58,cartHeading:-.7,inCart:false,cartSpeed:0,
   clock:.32,weather:0,zone:'',time:0,muted:false,won:false};
 const QUESTS=[
@@ -633,7 +834,7 @@ function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(
    x:S.x,z:S.z,cartX:S.cartX,cartZ:S.cartZ,
    clock:S.clock,taken:shards.map(s=>s.taken),
    petalsTaken:moonPetals.map(p=>p.taken),
-   echoLit:echoStones.map(s=>s.lit)}));}catch(e){}}
+   echoLit:echoStones.map(s=>s.lit),rings:windRings.map(r=>r.passed)}));}catch(e){}}
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d)return false;
   S.stage=d.stage;S.shards=d.shards;S.bells=d.bells;S.x=d.x;S.z=d.z;
   S.petals=d.petals||0;S.metPip=!!d.metPip;
@@ -644,6 +845,10 @@ function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d
     if(lit&&echoStones[i]&&!echoStones[i].lit){
       echoStones[i].lit=true;echoState.lit++;applyEchoLit(echoStones[i]);}});
   if(echoState.lit>=echoStones.length)valeHarmony(false);
+  S.rings=0;
+  (d.rings||[]).forEach((done,i)=>{
+    if(done&&windRings[i]&&!windRings[i].passed){
+      windRings[i].passed=true;S.rings++;applyRingPassed(windRings[i]);}});
   BELLS.forEach(b=>{if(S.bells[b.id]){b.rung=true;b.pillar.visible=false;}});
   return true;}catch(e){return false;}}
 const hasSave=(()=>{try{return !!localStorage.getItem(SAVE_KEY);}catch(e){return false;}})();
@@ -678,6 +883,7 @@ function refreshHUD(){
   $('shardCt').textContent='◆ '+S.shards+' / 18';
   $('petalCt').textContent='✿ '+S.petals+' / 12'+(S.metPip?'':' · ask Pip');
   $('echoCt').textContent='♪ '+echoState.lit+' / 8'+(echoState.harmony?' · aurora':'');
+  $('ringCt').textContent='◎ '+S.rings+' / 5'+(S.rings>=5?' · all threaded':'');
   $('questText').textContent=QUESTS[S.stage][0]+(S.stage===1?'  ('+Math.min(S.shards,5)+'/5)':'');
   $('questSub').textContent=QUESTS[S.stage][1];
   const names=['Dawn','Morning','Midday','Afternoon','Dusk','Night'];
@@ -685,6 +891,50 @@ function refreshHUD(){
   const idx=Math.floor(((S.clock%1)+1)%1*6)%6;
   $('skyCt').textContent=dayNames[idx]+' '+names[idx]+' · '+['Clear','Rain','Petals'][S.weather];}
 function setStage(n){S.stage=n;refreshHUD();save();}
+
+// ---------- objective beacon ----------
+// A golden pillar of light stands over the current quest target wherever it
+// is in the vale, with a bobbing diamond above it, so a new keeper can
+// always answer "where next?" at a glance. It follows the quest stage
+// (nearest shard while gathering) and rests once the festival begins.
+const beacon=new THREE.Group();scene.add(beacon);
+const beaconPillarMat=new THREE.MeshBasicMaterial({color:0xffc94d,transparent:true,
+  opacity:.10,side:THREE.DoubleSide,depthWrite:false});
+const beaconPillar=new THREE.Mesh(
+  new THREE.CylinderGeometry(1,1.65,48,16,1,true),beaconPillarMat);
+beaconPillar.position.y=24;beacon.add(beaconPillar);
+const beaconRingMat=new THREE.MeshBasicMaterial({color:0xe4572e,transparent:true,opacity:.8});
+const beaconRing=new THREE.Mesh(new THREE.TorusGeometry(2.6,.12,8,36),beaconRingMat);
+beaconRing.rotation.x=Math.PI/2;beaconRing.position.y=.35;beacon.add(beaconRing);
+const beaconGem=new THREE.Mesh(new THREE.OctahedronGeometry(.85),
+  new THREE.MeshStandardMaterial({color:0xe4572e,emissive:0xe4572e,
+    emissiveIntensity:1.1,flatShading:true}));
+beaconGem.scale.y=1.6;beaconGem.position.y=5.2;beacon.add(beaconGem);
+let beaconInit=false;
+function updateBeacon(dt){
+  const ob=(!S.started||S.stage>=6)?null:objective();
+  beacon.visible=!!ob;
+  if(!ob)return;
+  const gy=groundH(ob[0],ob[1]);
+  if(!beaconInit){beacon.position.set(ob[0],gy,ob[1]);beaconInit=true;}
+  const k=1-Math.pow(.002,dt); // glide to the new target, never teleport-cut
+  beacon.position.x+=(ob[0]-beacon.position.x)*k;
+  beacon.position.z+=(ob[1]-beacon.position.z)*k;
+  beacon.position.y+=(gy-beacon.position.y)*k;
+  beaconPillarMat.opacity=.09+Math.sin(S.time*2.6)*.035;
+  const pulse=1+Math.sin(S.time*3.1)*.14;
+  beaconRing.scale.set(pulse,pulse,1);
+  beaconGem.position.y=5.2+Math.sin(S.time*2.2)*.5;
+  beaconGem.rotation.y+=dt*2.4;
+}
+// quest subtitle gains a live distance to the objective, throttled by caller
+function updateQuestDistance(){
+  const ob=S.stage>=6?null:objective();
+  const base=QUESTS[S.stage][1];
+  if(!ob){$('questSub').textContent=base;return;}
+  const d=Math.round(Math.hypot(S.x-ob[0],S.z-ob[1]));
+  $('questSub').textContent=base+'  ·  '+d+' m';
+}
 // compass strip
 (function(){let s='';const pts=['N','·','NE','·','E','·','SE','·','S','·','SW','·','W','·','NW','·'];
   for(let r=0;r<3;r++)pts.forEach(p=>s+='<span style="display:inline-block;width:52px;text-align:center">'+p+'</span>');
@@ -704,7 +954,17 @@ function drawMap(cv,big){const ctx=cv.getContext('2d'),W=cv.width,sc=W/250;
   ctx.fillStyle='#3f8f96';ctx.beginPath();ctx.ellipse(px(HOLLOW.x),pz(HOLLOW.z),8*sc,8*sc,0,0,7);ctx.fill();
   if(big){label(0,98,'Mint Meadows','#1f6f6b');label(82,44,'Coral Dunes','#a03d1c');
     label(-72,-30,'Lavender Highlands','#5b4a8a');label(-6,-48,'Lagoon','#14665f');
-    label(HOLLOW.x,HOLLOW.z+22,'Starfall Hollow','#14665f');}
+    label(HOLLOW.x,HOLLOW.z+22,'Starfall Hollow','#14665f');
+    label(PRISM_ARCH.x+15,PRISM_ARCH.z+14,'Prism Arch','#a03d1c');}
+  {const cols=['#e4572e','#ffc94d','#7cc793','#6fc3df','#8c6bb8'];
+   cols.forEach((c,i)=>{ctx.strokeStyle=c;ctx.lineWidth=big?4:2.6;ctx.beginPath();
+     ctx.arc(px(PRISM_ARCH.x),pz(PRISM_ARCH.z),(big?15:9)-i*(big?3.4:2.2),Math.PI,0);ctx.stroke();});}
+  windRings.forEach(r=>{ctx.beginPath();ctx.arc(px(r.x),pz(r.z),big?11:7,0,7);
+    if(r.passed){ctx.fillStyle='#ffc94d';ctx.fill();}
+    ctx.strokeStyle='#a03d1c';ctx.lineWidth=big?3.4:2.4;ctx.stroke();
+    ctx.fillStyle=r.passed?'#ffffff':'#a03d1c';
+    ctx.font='700 '+(big?14:9)+'px system-ui';
+    ctx.fillText('◎',px(r.x),pz(r.z)+(big?5:3.5));});
   ctx.font=(big?24:15)+'px system-ui';ctx.fillText('🗺️',px(PIP.x),pz(PIP.z)+6);
   if(S.metPip)moonPetals.forEach(p=>{if(!p.taken){ctx.fillStyle='#e88bb0';
     ctx.beginPath();ctx.arc(px(p.x),pz(p.z),big?6:4,0,7);ctx.fill();
@@ -827,8 +1087,10 @@ let fireworkTimer=0;
 function festival(){S.won=true;setStage(6);sfx.win();
   BELLS.forEach(b=>sfx.bell(BELL_FREQ[b.id]));
   $('winText').textContent='All three bells are singing over Prism Vale. You gathered '+S.shards+
-    ' of 18 sun shards, '+S.petals+' of 12 moon petals and woke '+
-    echoState.lit+' of 8 echo stones on the crossing'+
+    ' of 18 sun shards, '+S.petals+' of 12 moon petals, woke '+
+    echoState.lit+' of 8 echo stones and threaded '+
+    S.rings+' of 5 wind rings on the crossing'+
+    (S.rings>=5?' — every hoop in the vale, a keeper\'s full trial':'')+
     (S.metPip?', and Pip has already inked your route into the atlas':'')+
     '. The festival of lights begins — thank you, bell-keeper.';
   $('win').classList.remove('hidden');fireworkTimer=14;}
@@ -870,6 +1132,13 @@ function updateSky(dt){
   hemi.intensity=skyNum(S.clock,5)*.62;
   const night=sstep(.12,-.08,sunEl);
   S.night=night;
+  {const dir=new THREE.Vector3(sunAz*.92,Math.max(sunEl,-.42),.4).normalize();
+   sunDisc.position.set(S.x+dir.x*330,dir.y*330+16,S.z+dir.z*330);
+   sunCore.material.color.setHex(0xfff3c4).lerp(_c2.setHex(0xe8ecf6),night);
+   sunCore.scale.setScalar(1-night*.34);
+   sunHalo.material.color.setHex(0xffdf8a).lerp(_c2.setHex(0xaFC4e8),night);
+   sunHalo.material.opacity=.20-night*.07;
+   sunHalo2.material.opacity=.09-night*.03;}
   starMat.opacity=night*.95;
   fireflies.mat.opacity=.18+night*.82;
   shroomMats.forEach(m=>m.emissiveIntensity=.35+night*1.35);
@@ -916,11 +1185,28 @@ function updatePlayer(dt){
     }else walkPhase*=1-dt*8;
     const gy=groundH(S.x,S.z);
     if(keys.Space&&S.y<=gy+.02)S.vy=8.6;
+    // Wind ring updraft: gliding inside a ring's shaft, the rising air
+    // spirals the keeper toward the hoop and lifts her through it.
+    let updraft=null;
+    if(keys.Space&&S.y>gy+.45){
+      for(const ring of windRings){
+        if(dist2(S.x,S.z,ring.x,ring.z)<42&&S.y<ring.y+2.6){updraft=ring;break;}
+      }
+    }
+    S.inUpdraft=!!updraft;
     // Scarf glide: hold Space while falling and the ribbon catches the wind —
     // descent slows to a drift and the keeper sails forward along her heading.
     // First glide earns a hint toast; landing folds the scarf again.
-    S.gliding=!!(keys.Space&&S.vy<0&&S.y>gy+.6);
-    if(S.gliding){
+    S.gliding=!!(keys.Space&&S.y>gy+.6&&(S.vy<0||updraft));
+    if(S.gliding&&updraft){
+      S.vy+=(5.2-S.vy)*clamp(dt*3.2,0,1);
+      S.x+=(updraft.x-S.x)*clamp(dt*1.7,0,1)+Math.sin(S.heading)*2.6*dt;
+      S.z+=(updraft.z-S.z)*clamp(dt*1.7,0,1)+Math.cos(S.heading)*2.6*dt;
+      S.x=clamp(S.x,-114,114);S.z=clamp(S.z,-114,114);
+      if(!S.updraftHinted){S.updraftHinted=true;
+        toast('◎ The updraft takes your scarf — ride it through the wind ring!',3800);}
+      if(rnd()<dt*9)burst(S.x,S.y+.6,S.z,updraft.hue,3);
+    }else if(S.gliding){
       S.vy=Math.max(S.vy-26*dt,-2.1);
       S.x+=Math.sin(S.heading)*7.5*dt;S.z+=Math.cos(S.heading)*7.5*dt;
       S.x=clamp(S.x,-114,114);S.z=clamp(S.z,-114,114);
@@ -930,6 +1216,14 @@ function updatePlayer(dt){
     }else S.vy-=26*dt;
     S.y+=S.vy*dt;
     if(S.y<gy){S.y=gy;S.vy=0;S.gliding=false;}
+    // threading a wind ring: airborne, near the hoop's heart
+    if(S.y>gy+.35){
+      for(const ring of windRings){
+        if(ring.passed)continue;
+        const dx=S.x-ring.x,dy=(S.y+1.3)-ring.group.position.y,dz=S.z-ring.z;
+        if(dx*dx+dy*dy+dz*dz<9.2)passWindRing(ring);
+      }
+    }
     const bob=Math.abs(Math.sin(walkPhase))*.14;
     player.position.set(S.x,S.y+bob,S.z);
     player.rotation.y=S.heading;
@@ -994,8 +1288,13 @@ function frame(){
     const headingDeg=((Math.atan2(-Math.sin(camYaw),-Math.cos(camYaw))*180/Math.PI)+360)%360;
     $('compassInner').style.transform='translateX(calc(-50% - '+(headingDeg/360*832-416)+'px))';
     mapTimer-=dt;if(mapTimer<0){mapTimer=.14;drawMap($('minimap'),false);
+      updateQuestDistance();
       if(!$('bigmap').classList.contains('hidden'))drawMap($('bigmapCv'),true);}}
   windmillBlades.rotation.z+=dt*.55;
+  updateWindRings(dt);
+  updateBeacon(dt);
+  if(PRISM_ARCH.crown){PRISM_ARCH.crown.rotation.y+=dt*1.1;
+    PRISM_ARCH.crown.position.y=6.4+6.6+1.1+Math.sin(S.time*1.5)*.22;}
   updateEchoStones(dt);
   elder.position.y=groundH(2,72)+Math.sin(S.time*1.8)*.06;
   elder.userData.armR.rotation.x=Math.sin(S.time*2.2)*.5-.6;
@@ -1056,5 +1355,6 @@ refreshHUD();frame();
 // test hooks (state only, no cheats in UI)
 window.__game={S,BELLS,shards,petals:moonPetals,PIP,HOLLOW,begin,interact,ringBell,groundH,
   echoStones,echoState,ringEchoStone,aurora,
+  windRings,passWindRing,PRISM_ARCH,beacon,sunDisc,
   teleport(x,z){S.x=x;S.z=z;S.y=groundH(x,z);}};
 </script></body></html>

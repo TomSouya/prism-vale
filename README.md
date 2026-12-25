@@ -13,7 +13,13 @@ bells in order, and light the summit shrine festival. Travel on foot, board the
 sail-cart for the long eastern road, or jump and hold Space to glide on your scarf.
 Off the route lies Starfall Hollow, a firefly pond ringed by glowing mushrooms and
 standing stones; Pip the cartographer camps in the dunes and will ink all 12 moon
-petals onto your map. Birds circle the thermals and rabbits hop by their burrows.
+petals onto your map. Five wind rings hang over the vale on columns of rising air —
+jump beneath one, hold Space, and the updraft spirals your scarf through the hoop.
+The rainbow Prism Arch gates the road where the meadows give way to the lagoon, a
+golden beacon pillar always stands over your current quest target (with its distance
+on the quest ribbon), flower drifts colour the village green, and a haloed sun disc
+crosses the sky and cools into the moon after dusk. Birds circle the thermals and
+rabbits hop by their burrows.
 A round minimap and full map, a compass strip, a day/night cycle with lamps and stars,
 rain and drifting-petal weather, 18 sun shards, 12 moon petals, a photo mode (F),
 localStorage autosave, and synthesized WebAudio chimes and bell tolls are all included.
@@ -30,7 +36,7 @@ node build.mjs
 
 ## Controls
 
-- **W A S D** move, **Shift** run, **Space** jump — hold Space while falling to glide
+- **W A S D** move, **Shift** run, **Space** jump — hold Space while falling to glide; glide inside a wind ring's updraft to ride it up through the hoop
 - **Mouse** drag to look (double-click for pointer lock), **wheel** zoom
 - **E** talk / ring a bell / board or leave the sail-cart
 - **M** full map, **T** advance time, **R** change weather, **F** photo mode, **N** mute
