@@ -53,7 +53,7 @@ body.photo #stats,body.photo #mapWrap,body.photo #compass,body.photo #quest,body
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="compass" class="plaque"><div id="compassInner"></div></div>
-<div id="stats" class="plaque"><div class="lbl">Sun shards</div><span id="shardCt">◆ 0 / 18</span><div class="lbl" style="margin-top:4px">Moon petals</div><span id="petalCt">✿ 0 / 12</span><div class="lbl" style="margin-top:4px">Echo stones</div><span id="echoCt">♪ 0 / 8</span><div class="lbl" style="margin-top:4px">Wind rings</div><span id="ringCt">◎ 0 / 5</span><div class="lbl" style="margin-top:4px">Sky</div><span id="skyCt">☀ Morning · Clear</span></div>
+<div id="stats" class="plaque"><div class="lbl">Sun shards</div><span id="shardCt">◆ 0 / 18</span><div class="lbl" style="margin-top:4px">Moon petals</div><span id="petalCt">✿ 0 / 12</span><div class="lbl" style="margin-top:4px">Echo stones</div><span id="echoCt">♪ 0 / 8</span><div class="lbl" style="margin-top:4px">Wind rings</div><span id="ringCt">◎ 0 / 5</span><div class="lbl" style="margin-top:4px">Festival lanterns</div><span id="lanternCt">🏮 0 / 9</span><div class="lbl" style="margin-top:4px">Sky</div><span id="skyCt">☀ Morning · Clear</span></div>
 <div id="mapWrap"><canvas id="minimap" width="296" height="296"></canvas></div>
 <div id="zone"><h2 id="zoneName"></h2><p id="zoneSub"></p></div>
 <div id="toast" class="plaque"></div>
@@ -64,10 +64,10 @@ body.photo #stats,body.photo #mapWrap,body.photo #compass,body.photo #quest,body
 <div id="bigmap" class="hidden"><canvas id="bigmapCv" width="880" height="880"></canvas></div>
 <div id="title" class="overlay"><div class="card plaque">
 <h3>A tiny open world</h3><h1>Prism Vale</h1>
-<p>The valley's three great bells have fallen silent. Cross mint meadows, coral dunes and lavender highlands — on foot, by sail-cart, or gliding on your scarf — gather sun shards and moon petals, meet Pip the cartographer, rest in Starfall Hollow, wake the eight singing echo stones, thread the five wind rings on their updrafts, pass under the rainbow Prism Arch, and ring every bell before the festival of lights.</p>
+<p>The valley's three great bells have fallen silent. Cross mint meadows, coral dunes and lavender highlands — on foot, by sail-cart, or gliding on your scarf — gather sun shards and moon petals, meet Pip the cartographer, rest in Starfall Hollow, wake the eight singing echo stones, thread the five wind rings on their updrafts, pass under the rainbow Prism Arch, light the nine festival lanterns along the road, and ring every bell before the festival of lights releases its sky lanterns.</p>
 <button class="btn" id="btnPlay">▶ &nbsp;Begin the crossing</button>
 <button class="btn alt hidden" id="btnContinue">Continue saved journey</button>
-<div class="keys"><b>W A S D</b> move &nbsp; <b>Mouse</b> drag / click to look &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump, hold in air to glide (ride the updraft under a wind ring)<br><b>E</b> talk · ring · board cart &nbsp; <b>M</b> map &nbsp; <b>T</b> time &nbsp; <b>R</b> weather &nbsp; <b>F</b> photo mode &nbsp; <b>Wheel</b> zoom</div>
+<div class="keys"><b>W A S D</b> move &nbsp; <b>Mouse</b> click the scene to lock, move to look, <b>Esc</b> release &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump, hold in air to glide (ride the updraft under a wind ring)<br><b>E</b> talk · ring · board cart &nbsp; <b>M</b> map &nbsp; <b>T</b> time &nbsp; <b>R</b> weather &nbsp; <b>F</b> photo mode &nbsp; <b>N</b> BGM on/off &nbsp; <b>Wheel</b> zoom</div>
 </div></div>
 <div id="win" class="overlay hidden"><div class="card plaque">
 <h3>Festival of lights</h3><h1>🔔🔔🔔</h1>
@@ -163,9 +163,33 @@ const ROUTE=[[0,84],[4,68],[14,54],[26,58],[40,44],[58,30],[72,16],[82,8],[66,-6
     if(i%2)continue;const y=groundH(p.x+3,p.z);
     cyl(.09,.12,2.2,0x1f6f6b,p.x+3,y+1.1,p.z);ball(.3,0xffc94d,p.x+3,y+2.45,p.z);}
 })();
+// ---------- collision: solid bodies for the vale's models ----------
+// Every substantial model registers a circular footprint. The keeper and
+// the sail-cart are pushed out of these circles each frame; because only
+// the radial overlap is removed, tangential motion survives untouched —
+// you slide along walls, trunks and pillars instead of sticking to them,
+// and nothing solid can be walked or driven through.
+const colliders=[];
+function addCollider(x,z,r){colliders.push({x:x,z:z,r:r});}
+function resolveCollisions(px,pz,bodyR){
+  let x=px,z=pz,hit=false;
+  for(let pass=0;pass<2;pass++){
+    for(const c of colliders){
+      const dx=x-c.x,dz=z-c.z,min=c.r+bodyR;
+      const d2=dx*dx+dz*dz;
+      if(d2>=min*min)continue;
+      hit=true;
+      if(d2<1e-6){x=c.x+min;continue;} // dead centre: step out east
+      const d=Math.sqrt(d2),push=(min-d)/d;
+      x+=dx*push;z+=dz*push;
+    }
+  }
+  return{x:x,z:z,hit:hit};
+}
 // ---------- landmarks & dressing ----------
 const windowMats=[];
 function house(x,z,ry,roof){const y=groundH(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
+  addCollider(x,z,3.15); // walls are solid: walk around, never through
   box(5,3.4,4.4,0xf6ebd8,0,1.7,0,0,g);
   const r=cone(4.1,2.4,roof,0,4.6,0,g);r.rotation.y=Math.PI/4;r.scale.z=3.6;
   box(1.1,2,0.18,0x1f6f6b,0,1,2.28,0,g);
@@ -177,13 +201,15 @@ house(-8,80,.4,0xe4572e);house(9,82,-.5,0x1f6f6b);house(-13,70,1.1,0x8c6bb8);
 house(13,70,-1.2,0xe4572e);house(2,90,.1,0x2a9d8f);house(-4,62,2.6,0xe9a13b);
 let windmillBlades;
 (function windmill(){const x=-20,z=58,y=groundH(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+  addCollider(x,z,2.75);
   cyl(1.7,2.6,10,0xf6ebd8,0,5,0,g);cone(2.5,2.6,0xe4572e,0,11.2,0,g);
   box(1.2,2.2,.2,0x1f6f6b,0,1.1,2.35,0,g);
   windmillBlades=new THREE.Group();windmillBlades.position.set(0,9.4,2.1);g.add(windmillBlades);
   for(let i=0;i<4;i++){const b=box(.16,5.4,1.15,0xfff6e0,0,2.7,0,0,windmillBlades);
     const holder=new THREE.Group();holder.rotation.z=i*Math.PI/2;windmillBlades.add(holder);holder.add(b);b.position.set(.55,2.7,0);}
   ball(.5,0xe4572e,0,0,.25,1,windmillBlades);})();
-function tree(x,z,pink){const y=groundH(x,z);cyl(.22,.34,1.8,0x8a6248,x,y+.9,z);
+function tree(x,z,pink){const y=groundH(x,z);addCollider(x,z,.55); // solid trunk
+  cyl(.22,.34,1.8,0x8a6248,x,y+.9,z);
   ball(1.5,pink?0xf4b8c9:0x5da873,x,y+2.6,z,.88);
   ball(1.05,pink?0xf8cdd9:0x74bd8a,x+.8,y+3.3,z+.3,.85);
   ball(.9,0x8fd0a2,x-.8,y+3.1,z-.2,.85);}
@@ -192,13 +218,19 @@ for(let i=0;i<70;i++){const x=-105+rnd()*210,z=-105+rnd()*210;
   if(ROUTE.some(p=>dist2(x,z,p[0],p[1])<36))continue;
   tree(x,z,rnd()<.22);}
 for(let i=0;i<46;i++){const x=-108+rnd()*216,z=-108+rnd()*216,y=groundH(x,z);
-  const r=ball(.5+rnd()*1.3,x>40?0xe08a6d:0xa79cc4,x,y+.3,z,.62);r.rotation.y=rnd()*3;}
+  const rr=.5+rnd()*1.3;
+  const r=ball(rr,x>40?0xe08a6d:0xa79cc4,x,y+.3,z,.62);r.rotation.y=rnd()*3;
+  if(rr>1.05)addCollider(x,z,rr*.82);} // only the big boulders block the way
 // coral arches + obelisks in the dunes
 [[56,34,.5],[70,20,-.4],[92,-4,.9],[60,-14,1.4]].forEach(a=>{
   const[x,z,ry]=a,y=groundH(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
   box(1.4,7,1.4,0xf2a488,-3.4,3.5,0,0,g);box(1.4,7,1.4,0xf2a488,3.4,3.5,0,0,g);
+  // arch legs are solid, the span between them stays open to drive under
+  addCollider(x-Math.cos(ry)*3.4,z+Math.sin(ry)*3.4,1.05);
+  addCollider(x+Math.cos(ry)*3.4,z-Math.sin(ry)*3.4,1.05);
   box(9,1.5,1.7,0xe4572e,0,7.6,0,0,g);box(2,1.2,2,0xf6ebd8,0,8.9,0,0,g);});
 [[48,6],[88,26],[98,14]].forEach(p=>{const y=groundH(p[0],p[1]);
+  addCollider(p[0],p[1],1.15);
   cyl(.5,1.1,8,0xf6ebd8,p[0],y+4,p[1]);cone(1,2,0xe4572e,p[0],y+9,p[1]);});
 // lavender terraces + shrine
 for(let i=0;i<5;i++){const x=-52-i*7,z=-52-i*6,y=groundH(x,z);
@@ -206,7 +238,9 @@ for(let i=0;i<5;i++){const x=-52-i*7,z=-52-i*6,y=groundH(x,z);
 (function shrine(){const x=-86,z=-90,y=groundH(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
   cyl(5.4,6,1,0xf6ebd8,0,.5,0,g);
   for(let i=0;i<6;i++){const a=i/6*Math.PI*2;cyl(.42,.55,6.4,0xf6ebd8,Math.cos(a)*4.4,4.2,Math.sin(a)*4.4,g);
-    ball(.55,0xffc94d,Math.cos(a)*4.4,7.8,Math.sin(a)*4.4,1,g);}
+    ball(.55,0xffc94d,Math.cos(a)*4.4,7.8,Math.sin(a)*4.4,1,g);
+    addCollider(x+Math.cos(a)*4.4,z+Math.sin(a)*4.4,.72);} // shrine pillars solid
+  addCollider(x,z,1.35); // and the crystal heart itself
   const cry=mesh(new THREE.OctahedronGeometry(1.5),0x7fe0d4,0,3.4,0,g);
   cry.material=new THREE.MeshStandardMaterial({color:0x7fe0d4,emissive:0x2a9d8f,emissiveIntensity:.8,flatShading:true});
   g.userData.crystal=cry;scene.userData.shrine=g;})();
@@ -217,7 +251,8 @@ const BELLS=[
  {id:'highland',name:'Highland Bell',x:-72,z:-78,color:0x8c6bb8}];
 BELLS.forEach(b=>{const y=groundH(b.x,b.z),g=new THREE.Group();g.position.set(b.x,y,b.z);scene.add(g);
   box(4.6,1,4.6,0xf6ebd8,0,.5,0,0,g);
-  [[-1.7,-1.7],[1.7,-1.7],[-1.7,1.7],[1.7,1.7]].forEach(p=>box(.85,9,.85,0xf6ebd8,p[0],5.4,p[1],0,g));
+  [[-1.7,-1.7],[1.7,-1.7],[-1.7,1.7],[1.7,1.7]].forEach(p=>{box(.85,9,.85,0xf6ebd8,p[0],5.4,p[1],0,g);
+    addCollider(b.x+p[0],b.z+p[1],.78);}); // tower posts solid, middle stays open
   box(5,1,5,b.color,0,10.3,0,0,g);const roof=cone(4,3,b.color,0,12.3,0,g);roof.rotation.y=Math.PI/4;
   const bell=new THREE.Group();bell.position.set(0,9.7,0);g.add(bell);
   const bm=new THREE.MeshStandardMaterial({color:0xffc94d,metalness:.55,roughness:.3,flatShading:true});
@@ -816,6 +851,263 @@ function updateEchoStones(dt){
     }
   }
 }
+// ---------- solid bodies for the rest of the vale's models ----------
+// Prism Arch crystal pillars, echo-stone slabs, Starfall Hollow standing
+// stones and the two neighbours all block the keeper and the cart.
+[-1,1].forEach(side=>{
+  const px=side*6.6;
+  addCollider(PRISM_ARCH.x+Math.cos(-1.95)*px,
+              PRISM_ARCH.z-Math.sin(-1.95)*px,1.35);});
+echoStones.forEach(st=>addCollider(st.x,st.z,1.25));
+for(let i=0;i<7;i++){const a=i/7*Math.PI*2+.4;
+  addCollider(HOLLOW.x+Math.cos(a)*9.6,HOLLOW.z+Math.sin(a)*9.6,.85);}
+addCollider(2,72,.72);            // Elder Wren
+addCollider(PIP.x,PIP.z,.72);     // Pip the cartographer
+addCollider(PIP.x+1.6,PIP.z+.6,.4); // Pip's parasol pole
+
+// ---------- the Festival Lantern Tree ----------
+// The village green's old tree, dressed for the festival all year: a broad
+// pink-and-mint canopy hung with forty paper lanterns, bunting strung to
+// four poles, benches underneath. It is the first thing a new keeper sees
+// from the spawn path, and at dusk every lantern kindles.
+const LANTERN_TREE={x:-17,z:87};
+const treeLanternMats=[];
+(function festivalLanternTree(){
+  const gy=groundH(LANTERN_TREE.x,LANTERN_TREE.z);
+  const g=new THREE.Group();g.position.set(LANTERN_TREE.x,gy,LANTERN_TREE.z);
+  scene.add(g);
+  addCollider(LANTERN_TREE.x,LANTERN_TREE.z,1.15); // the great trunk
+  cyl(.85,1.35,5.6,0x7a5638,0,2.8,0,g);
+  // three limbs reach out under the canopy
+  [[-2.6,5.6,.6,.7],[2.4,5.9,-.4,-.65],[.3,6.2,2.4,.2]].forEach(l=>{
+    const limb=cyl(.3,.5,4.4,0x7a5638,l[0]*.55,l[1]-.8,l[2]*.55,g);
+    limb.rotation.z=l[3];limb.rotation.x=l[2]*.22;});
+  const canopyCols=[0xf4b8c9,0x8fd0a2,0xf8cdd9,0x74bd8a,0xf6c6d4];
+  const blobs=[[0,8.6,0,4.6],[-3.4,7.4,.8,3.2],[3.4,7.6,-.6,3.3],
+    [.6,7.2,3.2,3],[-.8,7.5,-3.1,3.1],[0,10.6,0,3.2]];
+  blobs.forEach((b,i)=>ball(b[3],canopyCols[i%canopyCols.length],
+    b[0],b[1],b[2],.78,g));
+  // forty paper lanterns hang in the branches on short strings
+  const hues=[0xffc94d,0xf2997a,0xf4b8c9,0x7fe0d4,0xfff6e0];
+  for(let i=0;i<40;i++){
+    const a=rnd()*Math.PI*2,r=1.6+rnd()*4.6;
+    const lx=Math.cos(a)*r,lz=Math.sin(a)*r;
+    const ly=6.4+rnd()*2.6-Math.abs(r-3)*.35;
+    cyl(.02,.02,.7,0x6d4c36,lx,ly+.55,lz,g);
+    const hue=hues[i%hues.length];
+    const lm=new THREE.MeshStandardMaterial({color:hue,emissive:hue,
+      emissiveIntensity:.5,flatShading:true,roughness:.7});
+    treeLanternMats.push(lm);
+    const lamp=new THREE.Mesh(SPH,lm);
+    lamp.scale.set(.34,.42,.34);lamp.position.set(lx,ly,lz);
+    lamp.castShadow=true;g.add(lamp);
+    const capT=new THREE.Mesh(CYL,mat(0x8a6248));
+    capT.scale.set(.16,.09,.16);capT.position.set(lx,ly+.42,lz);g.add(capT);
+  }
+  // bunting: four poles around the green, flag strings sagging between
+  const polePos=[[7.5,6.5],[7.5,-6.5],[-7.5,-6.5],[-7.5,6.5]];
+  polePos.forEach(p=>{
+    const wx=LANTERN_TREE.x+p[0],wz=LANTERN_TREE.z+p[1];
+    const py=groundH(wx,wz)-gy;
+    cyl(.09,.12,4.6,0x6d4c36,p[0],py+2.3,p[1],g);
+    ball(.2,0xffc94d,p[0],py+4.75,p[1],1,g);
+    addCollider(wx,wz,.34);});
+  const flagCols=[0xe4572e,0xffc94d,0x2a9d8f,0xf4b8c9,0x6fc3df,0xfff6e0];
+  function bunting(ax,az,bx,bz,ay,by){
+    const N=11;
+    for(let i=0;i<=N;i++){
+      const t=i/N,sag=Math.sin(t*Math.PI)*1.15;
+      const fx=lerp(ax,bx,t),fz=lerp(az,bz,t);
+      const fy=lerp(ay,by,t)-sag;
+      if(i<N){
+        const flag=box(.52,.68,.05,flagCols[i%flagCols.length],
+          fx,fy-.36,fz,Math.atan2(bx-ax,bz-az),g);
+        flag.rotation.x=.14*Math.sin(i*2.1);
+      }
+      if(i>0)ball(.07,0xfff6e0,fx,fy,fz,1,g); // string beads
+    }
+  }
+  const topY=p=>groundH(LANTERN_TREE.x+p[0],LANTERN_TREE.z+p[1])-gy+4.55;
+  for(let i=0;i<4;i++){
+    const a=polePos[i],b=polePos[(i+1)%4];
+    bunting(a[0],a[1],b[0],b[1],topY(a),topY(b));
+  }
+  bunting(0,0,7.5,6.5,7.6,topY(polePos[0]));
+  bunting(0,0,-7.5,-6.5,7.6,topY(polePos[2]));
+  // benches and a picnic blanket under the canopy
+  [[3.4,2.6,.7],[-3.6,-2.2,-.5]].forEach(b=>{
+    box(2.2,.22,.7,0xa8794f,b[0],.62,b[1],b[2],g);
+    box(2.2,.7,.16,0xa8794f,b[0]-Math.sin(b[2])*.34,1.05,
+      b[1]-Math.cos(b[2])*.34,b[2],g);
+    addCollider(LANTERN_TREE.x+b[0],LANTERN_TREE.z+b[1],.95);});
+  const blanket=box(3.2,.07,2.6,0xe4572e,3.8,.1,-3.4,.4,g);
+  blanket.receiveShadow=true;
+  box(3.2,.09,.5,0xfff6e0,3.8,.11,-3.4,.4,g);
+  ball(.34,0xffc94d,3.1,.42,-3.9,1,g); // a lantern waiting for dusk
+})();
+
+// ---------- nine festival lanterns along the road ----------
+// Tall paper lanterns stand where the cream route turns. Each sleeps pale
+// until the keeper lights it with E; lit, it glows warm, brighter after
+// dusk, and the map remembers. Light all nine and the road itself is
+// ready for the festival procession.
+const LANTERN_SPOTS=[
+  {x:5,z:66,name:'the Village Lantern',hue:0xffc94d},
+  {x:24,z:52,name:'the Meadow Lantern',hue:0xf2997a},
+  {x:46,z:38,name:'the Dune-road Lantern',hue:0xf4b8c9},
+  {x:74,z:14,name:'the Arch Lantern',hue:0x7fe0d4},
+  {x:88,z:-2,name:'the Far Dune Lantern',hue:0xffc94d},
+  {x:38,z:-20,name:'the Terrace Lantern',hue:0xb7a6d9},
+  {x:-8,z:-38,name:'the Archway Lantern',hue:0xf2997a},
+  {x:-44,z:-56,name:'the Highland Lantern',hue:0x6fc3df},
+  {x:-78,z:-84,name:'the Summit Lantern',hue:0xf4b8c9}];
+const festivalLanterns=[];
+function buildFestivalLantern(spot,index){
+  const gy=groundH(spot.x,spot.z);
+  const g=new THREE.Group();g.position.set(spot.x,gy,spot.z);scene.add(g);
+  addCollider(spot.x,spot.z,.42); // the post is solid
+  cyl(.55,.75,.5,0xd9c9a8,0,.25,0,g);
+  cyl(.09,.13,3.6,0x6d4c36,0,2.1,0,g);
+  const arm=box(1.15,.12,.12,0x6d4c36,.5,3.85,0,0,g);
+  arm.rotation.z=-.1;
+  const shadeMat=new THREE.MeshStandardMaterial({color:0xf3ead6,
+    emissive:spot.hue,emissiveIntensity:.06,flatShading:true,roughness:.75});
+  const shade=new THREE.Mesh(SPH,shadeMat);
+  shade.scale.set(.52,.66,.52);shade.position.set(1.02,3.12,0);
+  shade.castShadow=true;g.add(shade);
+  // ribs around the paper shade
+  for(let k=0;k<3;k++){
+    const rib=new THREE.Mesh(new THREE.TorusGeometry(.53,.035,6,20),
+      mat(0xd9c9a8));
+    rib.rotation.x=Math.PI/2;rib.position.set(1.02,2.82+k*.3,0);
+    rib.scale.set(1,1,.82);g.add(rib);
+  }
+  cyl(.17,.17,.12,0x8a6248,1.02,3.82,0,g);
+  cyl(.17,.17,.12,0x8a6248,1.02,2.42,0,g);
+  const tassel=cone(.14,.55,0xe4572e,1.02,2.05,0,g);
+  tassel.rotation.x=Math.PI;
+  const haloMat=new THREE.MeshBasicMaterial({color:spot.hue,
+    transparent:true,opacity:0,depthWrite:false});
+  const halo=new THREE.Mesh(SPH,haloMat);
+  halo.scale.setScalar(1.5);halo.position.copy(shade.position);g.add(halo);
+  const lantern={x:spot.x,z:spot.z,y:gy,name:spot.name,hue:spot.hue,
+    group:g,shade:shade,shadeMat:shadeMat,haloMat:haloMat,
+    lit:false,phase:index*1.61};
+  festivalLanterns.push(lantern);return lantern;
+}
+LANTERN_SPOTS.forEach(buildFestivalLantern);
+const lanternState={lit:0};
+function applyLanternLit(lantern){
+  lantern.shadeMat.color.setHex(0xfff3d6);
+  lantern.shadeMat.emissiveIntensity=1.15;
+}
+function lightFestivalLantern(lantern){
+  if(lantern.lit){
+    toast('🏮 '+lantern.name+' glows steady. '+lanternState.lit+
+      ' of 9 lanterns lit along the road.',3400);
+    tone(880,.5,'sine',.07);return;
+  }
+  lantern.lit=true;lanternState.lit++;
+  applyLanternLit(lantern);
+  const base=523.25*Math.pow(2,(lanternState.lit-1)*2/12);
+  tone(base,.7,'triangle',.11);
+  setTimeout(()=>tone(base*1.5,.8,'sine',.09),110);
+  burst(lantern.x+1,lantern.y+3.2,lantern.z,lantern.hue,30);
+  burst(lantern.x+1,lantern.y+3.2,lantern.z,0xfff6e0,14);
+  refreshHUD();save();
+  if(lanternState.lit>=festivalLanterns.length){
+    sfx.win();
+    festivalLanterns.forEach((l,i)=>
+      setTimeout(()=>burst(l.x+1,l.y+3.4,l.z,l.hue,26),i*170));
+    toast('🏮 All nine festival lanterns are lit — the whole road '+
+      'glows for the procession, keeper!',6400);
+  }else{
+    toast('🏮 '+lantern.name+' kindles — festival lanterns '+
+      lanternState.lit+' of 9.',4200);
+  }
+}
+function nearestFestivalLantern(radius){
+  let best=null,bestD=radius*radius;
+  for(const lantern of festivalLanterns){
+    const d=dist2(S.x,S.z,lantern.x,lantern.z);
+    if(d<bestD){bestD=d;best=lantern;}
+  }
+  return best;
+}
+function updateFestivalLanterns(dt){
+  const night=S.night||0;
+  for(const lantern of festivalLanterns){
+    const sway=Math.sin(S.time*1.6+lantern.phase)*.05;
+    lantern.shade.rotation.z=sway;
+    lantern.shade.position.x=1.02+sway*.6;
+    if(lantern.lit){
+      const flicker=.92+Math.sin(S.time*7+lantern.phase*3)*.08+
+        Math.sin(S.time*13.7+lantern.phase)*.04;
+      lantern.shadeMat.emissiveIntensity=(.85+night*1.15)*flicker;
+      lantern.haloMat.opacity=(.10+night*.22)*flicker;
+    }else{
+      lantern.shadeMat.emissiveIntensity=.05+night*.1;
+      lantern.haloMat.opacity=0;
+    }
+  }
+  // the lantern tree kindles with the dusk
+  const treeGlow=.45+night*1.25;
+  treeLanternMats.forEach((m,i)=>{
+    m.emissiveIntensity=treeGlow*(.9+Math.sin(S.time*5+i*1.7)*.12);});
+}
+
+// ---------- sky lanterns: the festival release ----------
+// When the shrine festival begins, forty paper sky lanterns rise from the
+// summit and drift over the vale, each a small warm sun. They also rise
+// whenever the keeper lights the ninth road lantern under a dark sky.
+const skyLanterns=[];
+(function buildSkyLanterns(){
+  const hues=[0xffc94d,0xf2997a,0xf4b8c9,0xfff6e0,0x7fe0d4];
+  for(let i=0;i<40;i++){
+    const hue=hues[i%hues.length];
+    const g=new THREE.Group();
+    const shade=new THREE.Mesh(SPH,new THREE.MeshStandardMaterial({
+      color:0xfff3d6,emissive:hue,emissiveIntensity:1.25,
+      flatShading:true,roughness:.8}));
+    shade.scale.set(.55,.72,.55);g.add(shade);
+    const flame=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({
+      color:0xffdf8a,transparent:true,opacity:.9}));
+    flame.scale.setScalar(.2);flame.position.y=-.28;g.add(flame);
+    const halo=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({
+      color:hue,transparent:true,opacity:.16,depthWrite:false}));
+    halo.scale.setScalar(1.45);g.add(halo);
+    g.visible=false;scene.add(g);
+    skyLanterns.push({g:g,flame:flame,active:false,delay:0,
+      x:0,y:0,z:0,vy:0,phase:rnd()*6.28});
+  }
+})();
+let skyLanternTimer=0;
+function releaseSkyLanterns(ox,oz){
+  skyLanternTimer=26;
+  skyLanterns.forEach((l,i)=>{
+    l.active=true;l.delay=i*.45+rnd()*.5;
+    l.x=ox+(rnd()-.5)*26;l.z=oz+(rnd()-.5)*26;
+    l.y=groundH(l.x,l.z)+2+rnd()*2;
+    l.vy=1.5+rnd()*1.1;
+    l.g.visible=false;
+  });
+}
+function updateSkyLanterns(dt){
+  if(skyLanternTimer<=0)return;
+  skyLanternTimer-=dt;
+  for(const l of skyLanterns){
+    if(!l.active)continue;
+    if(l.delay>0){l.delay-=dt;continue;}
+    l.g.visible=true;
+    l.y+=l.vy*dt;
+    l.x+=Math.sin(S.time*.5+l.phase)*dt*1.7+dt*1.1; // drift east on the wind
+    l.z+=Math.cos(S.time*.42+l.phase)*dt*1.4;
+    l.g.position.set(l.x,l.y,l.z);
+    l.g.rotation.z=Math.sin(S.time*1.3+l.phase)*.1;
+    l.flame.scale.setScalar(.18+Math.sin(S.time*11+l.phase*4)*.045);
+    if(skyLanternTimer<=0){l.active=false;l.g.visible=false;}
+  }
+}
 // ---------- state / save ----------
 const SAVE_KEY='prism-vale-save-v1';
 const S={started:false,stage:0,shards:0,petals:0,rings:0,metPip:false,gliding:false,bells:{},x:0,z:84,y:0,vy:0,heading:Math.PI,
@@ -834,7 +1126,8 @@ function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(
    x:S.x,z:S.z,cartX:S.cartX,cartZ:S.cartZ,
    clock:S.clock,taken:shards.map(s=>s.taken),
    petalsTaken:moonPetals.map(p=>p.taken),
-   echoLit:echoStones.map(s=>s.lit),rings:windRings.map(r=>r.passed)}));}catch(e){}}
+   echoLit:echoStones.map(s=>s.lit),rings:windRings.map(r=>r.passed),
+   lanternsLit:festivalLanterns.map(l=>l.lit)}));}catch(e){}}
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d)return false;
   S.stage=d.stage;S.shards=d.shards;S.bells=d.bells;S.x=d.x;S.z=d.z;
   S.petals=d.petals||0;S.metPip=!!d.metPip;
@@ -849,6 +1142,10 @@ function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d
   (d.rings||[]).forEach((done,i)=>{
     if(done&&windRings[i]&&!windRings[i].passed){
       windRings[i].passed=true;S.rings++;applyRingPassed(windRings[i]);}});
+  (d.lanternsLit||[]).forEach((lit,i)=>{
+    if(lit&&festivalLanterns[i]&&!festivalLanterns[i].lit){
+      festivalLanterns[i].lit=true;lanternState.lit++;
+      applyLanternLit(festivalLanterns[i]);}});
   BELLS.forEach(b=>{if(S.bells[b.id]){b.rung=true;b.pillar.visible=false;}});
   return true;}catch(e){return false;}}
 const hasSave=(()=>{try{return !!localStorage.getItem(SAVE_KEY);}catch(e){return false;}})();
@@ -870,6 +1167,94 @@ const sfx={
   petal(){tone(1568,.4,'sine',.08);setTimeout(()=>tone(2093,.5,'sine',.06),90);
     setTimeout(()=>tone(2637,.55,'sine',.045),190);},
   win(){[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.8,'triangle',.1),i*170));}};
+// ---------- adaptive BGM: "Lanterns Over Prism Vale" ----------
+// An original looping score, composed as data (full asset sheet in
+// DESIGN.md): 8 bars at 72 BPM in C major pentatonic over the progression
+// C – Am – F – G (two bars each), seamless by construction — bar 8's
+// melody resolves onto bar 1's first note. WebAudio synthesis only, no
+// audio files. Layers crossfade smoothly with the world:
+//   pad+bass   always (the valley breathing)
+//   melody     music-box plucks, brighter by day
+//   sparkle    high arpeggio that wakes at night, in a glide, at festival
+//   shaker     soft eighth-note ticks while gliding or driving the cart
+// Intensity eases toward its target, so day/night/glide/festival shifts
+// never jump. Volume stays under the sound effects; N mutes everything.
+const BGM={
+  bpm:72, step:0, timer:0, intensity:.5, playing:false,
+  // chord roots + pad triads per 2-bar group: C, Am, F, G
+  chords:[
+    {root:130.81,pad:[261.63,329.63,392.00]},
+    {root:110.00,pad:[220.00,261.63,329.63]},
+    {root:87.31, pad:[174.61,220.00,261.63]},
+    {root:98.00, pad:[196.00,246.94,293.66]}],
+  // composed melody, 8 bars x 8 eighth-notes; 0 = rest. Frequencies are
+  // C-major pentatonic (C D E G A) so every layer always agrees.
+  melody:[
+    [523.25,0,659.25,0,783.99,659.25,587.33,0],      // bar 1 (C)  sunrise
+    [523.25,0,440.00,0,523.25,0,0,0],               // bar 2 (C)  answer
+    [440.00,0,523.25,0,659.25,523.25,440.00,0],     // bar 3 (Am) hollow
+    [392.00,0,440.00,0,523.25,0,0,0],               // bar 4 (Am) drift
+    [440.00,0,523.25,0,587.33,523.25,440.00,392.00],// bar 5 (F)  dunes
+    [440.00,0,0,0,392.00,0,329.63,0],               // bar 6 (F)  shade
+    [392.00,0,440.00,0,587.33,0,659.25,587.33],     // bar 7 (G)  climb
+    [523.25,0,587.33,0,523.25,0,0,0]],              // bar 8 (G)  resolve
+  // sparkle arpeggio roots per chord group (octave-up pentatonic cells)
+  sparkle:[1046.50,880.00,698.46,783.99]};
+function toneAt(freq,dur,type,vol,delay){
+  if(S.muted||!audio())return;
+  const t=AC.currentTime+(delay||0);
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol||.05,t+.04);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05);
+}
+function bgmTargetIntensity(){
+  if(S.won)return 1;                    // festival: every layer singing
+  if(S.gliding)return .82;              // glide: wind lifts the sparkle
+  if(S.inCart)return .68;               // cart: rolling shaker joins
+  return .52-(S.night||0)*.16;          // night exploration: hushed
+}
+function updateMusic(dt){
+  if(!S.started||!AC)return;
+  BGM.playing=!S.muted;
+  // smooth intensity crossfade, ~2.5 s time constant, never a jump cut
+  BGM.intensity+=(bgmTargetIntensity()-BGM.intensity)*clamp(dt*.4,0,1);
+  if(S.muted)return;
+  const eighth=60/BGM.bpm/2;
+  BGM.timer-=dt;
+  while(BGM.timer<=0){
+    BGM.timer+=eighth;
+    const step=BGM.step%64,bar=Math.floor(step/8),beat=step%8;
+    const chord=BGM.chords[Math.floor(bar/2)];
+    const inten=BGM.intensity,night=S.night||0;
+    // pad: one soft triad swell at each bar line
+    if(beat===0)chord.pad.forEach(f=>
+      toneAt(f,eighth*8.4,'triangle',.016+.014*inten,0));
+    // bass: root on 1, fifth-colour on the bar's second half
+    if(beat===0)toneAt(chord.root,eighth*3.6,'sine',.045+.03*inten,0);
+    if(beat===4)toneAt(chord.root*1.5,eighth*3.2,'sine',.026+.018*inten,0);
+    // melody: composed music-box line, present by day, gentler at night
+    const note=BGM.melody[bar][beat];
+    if(note){
+      const mv=(.020+.038*inten)*(1-night*.35);
+      toneAt(note,1.5,'sine',mv,0);
+      toneAt(note*2,.8,'sine',mv*.32,0);
+    }
+    // sparkle: high arpeggio cells on off-beats, scaled by night/glide/fest
+    const sparkleAmt=clamp(night*.8+(S.gliding?.7:0)+(S.won?1:0),0,1);
+    if(beat%2===1&&sparkleAmt>.08){
+      const cell=[1,1.25,1.5,2][Math.floor(beat/2)];
+      toneAt(BGM.sparkle[Math.floor(bar/2)]*cell,1.1,'sine',
+        .030*sparkleAmt*(0.4+inten),0);
+    }
+    // shaker: breathy ticks while gliding or rolling in the cart
+    if((S.gliding||S.inCart)&&beat%2===0)
+      toneAt(5200,.07,'triangle',.006+.008*inten,0);
+    BGM.step++;
+  }
+}
 // ---------- HUD ----------
 let toastTimer=0;
 function toast(msg,ms){const t=$('toast');t.textContent=msg;t.classList.add('on');
@@ -884,12 +1269,15 @@ function refreshHUD(){
   $('petalCt').textContent='✿ '+S.petals+' / 12'+(S.metPip?'':' · ask Pip');
   $('echoCt').textContent='♪ '+echoState.lit+' / 8'+(echoState.harmony?' · aurora':'');
   $('ringCt').textContent='◎ '+S.rings+' / 5'+(S.rings>=5?' · all threaded':'');
+  $('lanternCt').textContent='🏮 '+lanternState.lit+' / 9'+
+    (lanternState.lit>=9?' · road aglow':'');
   $('questText').textContent=QUESTS[S.stage][0]+(S.stage===1?'  ('+Math.min(S.shards,5)+'/5)':'');
   $('questSub').textContent=QUESTS[S.stage][1];
   const names=['Dawn','Morning','Midday','Afternoon','Dusk','Night'];
   const dayNames=['☀','☀','☀','☀','🌇','🌙'];
   const idx=Math.floor(((S.clock%1)+1)%1*6)%6;
-  $('skyCt').textContent=dayNames[idx]+' '+names[idx]+' · '+['Clear','Rain','Petals'][S.weather];}
+  $('skyCt').textContent=dayNames[idx]+' '+names[idx]+' · '+['Clear','Rain','Petals'][S.weather]+
+    ' · ♪ BGM '+(S.muted?'off':'on')+' (N)';}
 function setStage(n){S.stage=n;refreshHUD();save();}
 
 // ---------- objective beacon ----------
@@ -982,6 +1370,15 @@ function drawMap(cv,big){const ctx=cv.getContext('2d'),W=cv.width,sc=W/250;
     ctx.font=(big?24:15)+'px system-ui';ctx.fillText('🔔',px(b.x),pz(b.z)+(big?8:5));});
   shards.forEach(s=>{if(!s.taken){ctx.fillStyle='#e9a13b';
     ctx.beginPath();ctx.arc(px(s.x),pz(s.z),big?5:3,0,7);ctx.fill();}});
+  festivalLanterns.forEach(l=>{
+    ctx.fillStyle=l.lit?'#f2997a':'#ffffff';
+    ctx.beginPath();ctx.arc(px(l.x),pz(l.z),big?9:6,0,7);ctx.fill();
+    ctx.strokeStyle='#a03d1c';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.font=(big?13:9)+'px system-ui';
+    ctx.fillText('🏮',px(l.x),pz(l.z)+(big?4.5:3));});
+  ctx.font=(big?24:15)+'px system-ui';
+  ctx.fillText('🌸',px(LANTERN_TREE.x),pz(LANTERN_TREE.z)+6);
+  if(big)label(LANTERN_TREE.x-2,LANTERN_TREE.z+15,'Lantern Tree','#a03d1c');
   ctx.font=(big?26:16)+'px system-ui';ctx.fillText('🛒',px(S.cartX),pz(S.cartZ)+6);
   const ob=objective();
   if(ob){const pulse=big?16+Math.sin(performance.now()/240)*4:11;
@@ -1003,18 +1400,39 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(e.code==='Escape')$('bigmap').classList.add('hidden');
   if(e.code==='KeyT'){S.clock=(S.clock+.125)%1;toast('Time slips forward…');refreshHUD();}
   if(e.code==='KeyR'){S.weather=(S.weather+1)%3;toast(['Skies clear.','Rain sweeps the vale.','Petals on the wind.'][S.weather]);refreshHUD();}
-  if(e.code==='KeyN'){S.muted=!S.muted;toast(S.muted?'Sound off.':'Sound on.');}
+  if(e.code==='KeyN'){S.muted=!S.muted;refreshHUD();
+    toast(S.muted?'♪ BGM and sound off. (N to resume)':'♪ BGM on — Lanterns Over Prism Vale.');}
   if(e.code==='KeyF'){const on=document.body.classList.toggle('photo');
     toast(on?'Photo mode — HUD hidden. F to return.':'HUD back.');}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const cv=$('c');
-cv.addEventListener('pointerdown',e=>{dragging=true;lastPX=e.clientX;lastPY=e.clientY;cv.setPointerCapture(e.pointerId);});
+// Genshin-style camera: on desktop, click the scene once to lock the
+// pointer, then simply moving the mouse orbits the camera — no holding a
+// button down. Esc releases the lock (browser built-in). Interaction stays
+// on E / the USE button, so the locking click never triggers anything in
+// the world. Touch screens keep drag-to-look, and drag also remains as a
+// fallback if pointer lock is unavailable.
+cv.addEventListener('pointerdown',e=>{
+  if(S.started&&e.pointerType==='mouse'&&
+     matchMedia('(pointer:fine)').matches&&
+     document.pointerLockElement!==cv){
+    const p=cv.requestPointerLock&&cv.requestPointerLock();
+    if(p&&p.catch)p.catch(()=>{}); // lock refused: drag-look still works
+  }
+  dragging=true;lastPX=e.clientX;lastPY=e.clientY;
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}});
 cv.addEventListener('pointermove',e=>{
-  if(document.pointerLockElement===cv){camYaw-=e.movementX*.0032;camPitch=clamp(camPitch+e.movementY*.0026,.08,1.25);return;}
+  if(document.pointerLockElement===cv){
+    camYaw-=e.movementX*.0028;
+    camPitch=clamp(camPitch+e.movementY*.0023,.08,1.25);return;}
   if(!dragging)return;camYaw-=(e.clientX-lastPX)*.006;camPitch=clamp(camPitch+(e.clientY-lastPY)*.004,.08,1.25);
   lastPX=e.clientX;lastPY=e.clientY;});
 cv.addEventListener('pointerup',()=>dragging=false);
-cv.addEventListener('dblclick',()=>{if(S.started&&matchMedia('(pointer:fine)').matches)cv.requestPointerLock();});
+document.addEventListener('pointerlockchange',()=>{
+  if(!S.started)return;
+  toast(document.pointerLockElement===cv?
+    '🖱️ Mouse locked — move to look around, Esc to release.':
+    'Mouse released. Click the scene to lock it again.',2600);});
 addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.02,9,30);},{passive:true});
 // touch joystick
 const joyVec={x:0,y:0};let joyId=null;
@@ -1040,6 +1458,9 @@ function currentPrompt(){
   const echoNear=nearestEchoStone(4.6);
   if(echoNear)return echoNear.lit?
     'Strike '+echoNear.name+' again':'Wake '+echoNear.name;
+  const lanternNear=nearestFestivalLantern(4.4);
+  if(lanternNear)return lanternNear.lit?
+    lanternNear.name+' (lit)':'Light '+lanternNear.name;
   if(near(S.cartX,S.cartZ,4.4))return'Board the sail-cart';
   if(near(-86,-90,5.5))return S.stage===5?'Light the festival':'Summit shrine';
   return null;}
@@ -1068,6 +1489,8 @@ function interact(){
   for(const b of BELLS)if(near(b.x,b.z,4.6)){ringBell(b);return;}
   const echoStone=nearestEchoStone(4.6);
   if(echoStone){ringEchoStone(echoStone);return;}
+  const lantern=nearestFestivalLantern(4.4);
+  if(lantern){lightFestivalLantern(lantern);return;}
   if(near(S.cartX,S.cartZ,4.4)){S.inCart=true;sfx.pop();
     toast('Aboard! W/S drive, A/D steer, E to hop off. The sail loves the eastern road.',4200);return;}
   if(near(-86,-90,5.5)){
@@ -1085,10 +1508,13 @@ function burst(x,y,z,color,n){if(reduced)n=Math.min(n,10);
   scene.add(pts);bursts.push({pts,v,life:1.6});}
 let fireworkTimer=0;
 function festival(){S.won=true;setStage(6);sfx.win();
+  if(document.pointerLockElement)document.exitPointerLock(); // free the cursor for the card
   BELLS.forEach(b=>sfx.bell(BELL_FREQ[b.id]));
+  releaseSkyLanterns(S.x,S.z); // forty paper suns rise over the summit
   $('winText').textContent='All three bells are singing over Prism Vale. You gathered '+S.shards+
     ' of 18 sun shards, '+S.petals+' of 12 moon petals, woke '+
-    echoState.lit+' of 8 echo stones and threaded '+
+    echoState.lit+' of 8 echo stones, lit '+
+    lanternState.lit+' of 9 festival lanterns and threaded '+
     S.rings+' of 5 wind rings on the crossing'+
     (S.rings>=5?' — every hoop in the vale, a keeper\'s full trial':'')+
     (S.metPip?', and Pip has already inked your route into the atlas':'')+
@@ -1165,6 +1591,11 @@ function updatePlayer(dt){
     S.cartX+=Math.sin(S.cartHeading)*S.cartSpeed*dt;
     S.cartZ+=Math.cos(S.cartHeading)*S.cartSpeed*dt;
     S.cartX=clamp(S.cartX,-112,112);S.cartZ=clamp(S.cartZ,-112,112);
+    // the cart is solid too: it bumps and slides along walls and trunks,
+    // shedding speed on impact instead of clipping through the vale
+    const cartHit=resolveCollisions(S.cartX,S.cartZ,1.55);
+    if(cartHit.hit)S.cartSpeed*=.45;
+    S.cartX=cartHit.x;S.cartZ=cartHit.z;
     S.x=S.cartX;S.z=S.cartZ;S.heading=S.cartHeading;
     cartWheels.forEach(w=>w.rotation.x+=S.cartSpeed*dt/.62);
     player.position.set(S.x,groundH(S.x,S.z)+1.35,S.z);
@@ -1214,6 +1645,12 @@ function updatePlayer(dt){
         toast('🪂 Your scarf catches the wind — gliding! Steer with A / D.',3400);}
       if(rnd()<dt*6)burst(S.x,S.y+1.4,S.z,0xf4b8c9,3);
     }else S.vy-=26*dt;
+    // solid bodies: below roof height the keeper slides around houses,
+    // trunks, stones and neighbours; gliding high above them is free
+    if(S.y<gy+4.6){
+      const bodyHit=resolveCollisions(S.x,S.z,.62);
+      S.x=clamp(bodyHit.x,-114,114);S.z=clamp(bodyHit.z,-114,114);
+    }
     S.y+=S.vy*dt;
     if(S.y<gy){S.y=gy;S.vy=0;S.gliding=false;}
     // threading a wind ring: airborne, near the hoop's heart
@@ -1292,6 +1729,9 @@ function frame(){
       if(!$('bigmap').classList.contains('hidden'))drawMap($('bigmapCv'),true);}}
   windmillBlades.rotation.z+=dt*.55;
   updateWindRings(dt);
+  updateFestivalLanterns(dt);
+  updateSkyLanterns(dt);
+  updateMusic(dt);
   updateBeacon(dt);
   if(PRISM_ARCH.crown){PRISM_ARCH.crown.rotation.y+=dt*1.1;
     PRISM_ARCH.crown.position.y=6.4+6.6+1.1+Math.sin(S.time*1.5)*.22;}
@@ -1347,7 +1787,8 @@ function begin(cont){
   S.started=true;S.y=groundH(S.x,S.z);
   camYaw=S.heading;
   $('title').classList.add('hidden');audio();refreshHUD();
-  toast(cont?'Welcome back, bell-keeper.':'Elder Wren is waiting by the village green. Follow the golden light.',4200);
+  toast(cont?'Welcome back, bell-keeper. Click the scene to lock the mouse and look around.':
+    'Elder Wren is waiting by the village green. Click the scene to lock the mouse, move it to look around.',5200);
   save();}
 $('btnPlay').onclick=()=>begin(false);
 $('btnContinue').onclick=()=>begin(true);
@@ -1356,5 +1797,11 @@ refreshHUD();frame();
 window.__game={S,BELLS,shards,petals:moonPetals,PIP,HOLLOW,begin,interact,ringBell,groundH,
   echoStones,echoState,ringEchoStone,aurora,
   windRings,passWindRing,PRISM_ARCH,beacon,sunDisc,
+  festivalLanterns,lanternState,lightFestivalLantern,LANTERN_TREE,
+  skyLanterns,releaseSkyLanterns,colliders,resolveCollisions,
+  cam:()=>({yaw:camYaw,pitch:camPitch,locked:document.pointerLockElement===cv}),
+  setCam(yaw,pitch){camYaw=yaw;camPitch=pitch;},
+  bgm:()=>({playing:BGM.playing,step:BGM.step,intensity:BGM.intensity,
+    target:bgmTargetIntensity(),muted:S.muted}),
   teleport(x,z){S.x=x;S.z=z;S.y=groundH(x,z);}};
 </script></body></html>

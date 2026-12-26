@@ -30,7 +30,8 @@ crystal pillars, labelled on the full map.
   festival card reports shards + petals.
 
 ## Systems
-- Movement: WASD + mouse-drag orbit (click for pointer-lock), Shift run, Space jump,
+- Movement: WASD + Genshin-style pointer-lock camera (click scene to lock, move
+  mouse to orbit, Esc release; touch drag-to-look retained), Shift run, Space jump,
   hold Space while falling to **glide** on the scarf (slow descent + forward sail,
   arms out, ribbon flared), wheel zoom; mobile joystick + jump/interact buttons.
 - Wildlife: birds circle three thermals flapping; rabbits hop loops by burrows.
@@ -56,6 +57,28 @@ beneath a hoop and hold Space: the updraft spirals your scarf up through its hea
 Threading a ring lights it gold for good (arpeggio, particles, HUD counter, hollow
 map marker turns solid, saved); thread all five for a vale-wide celebration, and the
 festival tally reports how many you threaded.
+
+## Festival lanterns + solid world (final round)
+
+The **Festival Lantern Tree** shades the village green: forty paper lanterns in a
+pink-and-mint canopy, bunting to four poles, benches and a picnic blanket; it
+kindles at dusk. **Nine festival lanterns** stand where the road turns — press E to
+light each one (HUD counter, map marker, saved, flickering halo after dark); light
+all nine for a road-aglow celebration. The shrine festival now **releases forty
+sky lanterns** that rise and drift east over the summit, and the festival tally
+reports lanterns lit. **Adaptive BGM** "Lanterns Over Prism Vale" (original
+8-bar C-major pentatonic loop, C–Am–F–G, WebAudio only, asset sheet in
+DESIGN.md): pad+bass always, composed music-box melody brighter by day, sparkle
+arpeggio at night/gliding/festival, shaker in cart/glide; intensity crossfades
+smoothly, volume under SFX, **N** mutes (HUD Sky line shows state).
+
+**Collision:** houses, windmill, tree trunks, big boulders, dune-arch legs,
+obelisks, shrine pillars, bell-tower posts, Prism Arch pillars, echo stones,
+Starfall Hollow standing stones, the lantern tree and its poles/benches, lantern
+posts and both NPCs register circular footprints. Keeper and sail-cart are pushed
+out radially each frame, so tangential motion survives — you slide along walls
+instead of sticking or clipping through; the cart sheds speed on impact. Gliding
+above roof height stays free.
 
 ## Echo Stones (side pilgrimage)
 

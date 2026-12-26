@@ -28,7 +28,7 @@ if (!src.includes('/*__THREE__*/')) {
 }
 
 const out = src.replace('/*__THREE__*/', three);
-for (const marker of ['Starfall Hollow', 'moonPetals', 'Pip the cartographer', 'Scarf glide', 'Wind rings', 'Prism Arch']) {
+for (const marker of ['Starfall Hollow', 'moonPetals', 'Pip the cartographer', 'Scarf glide', 'Wind rings', 'Prism Arch', 'Festival Lantern Tree', 'festivalLanterns', 'sky lanterns', 'resolveCollisions']) {
   if (!out.includes(marker)) throw new Error(`build: output is missing "${marker}"`);
 }
 writeFileSync(pagePath, out);

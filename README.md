@@ -19,7 +19,16 @@ The rainbow Prism Arch gates the road where the meadows give way to the lagoon, 
 golden beacon pillar always stands over your current quest target (with its distance
 on the quest ribbon), flower drifts colour the village green, and a haloed sun disc
 crosses the sky and cools into the moon after dusk. Birds circle the thermals and
-rabbits hop by their burrows.
+rabbits hop by their burrows. The Festival Lantern Tree shades the village green with
+forty paper lanterns, bunting and benches; nine festival lanterns stand along the
+road waiting to be lit (E), glowing brighter after dusk, and lighting the summit
+festival releases forty sky lanterns over the vale. Houses, trees, bell-tower posts,
+arch pillars, echo stones and neighbours are solid — you and the sail-cart slide
+around them instead of clipping through. An original adaptive BGM loop,
+"Lanterns Over Prism Vale" (8 bars, C-major pentatonic, WebAudio synthesis, no
+audio files; asset sheet in DESIGN.md), layers pad, bass, music-box melody,
+night/glide sparkle arpeggio and cart shaker, crossfading smoothly between
+day, night, gliding and the festival finale. **N** mutes it (shown on the HUD).
 A round minimap and full map, a compass strip, a day/night cycle with lamps and stars,
 rain and drifting-petal weather, 18 sun shards, 12 moon petals, a photo mode (F),
 localStorage autosave, and synthesized WebAudio chimes and bell tolls are all included.
@@ -37,7 +46,7 @@ node build.mjs
 ## Controls
 
 - **W A S D** move, **Shift** run, **Space** jump — hold Space while falling to glide; glide inside a wind ring's updraft to ride it up through the hoop
-- **Mouse** drag to look (double-click for pointer lock), **wheel** zoom
+- **Mouse** click the scene to lock the pointer, move to look around (Genshin-style), **Esc** release, **wheel** zoom; touch drag also looks
 - **E** talk / ring a bell / board or leave the sail-cart
 - **M** full map, **T** advance time, **R** change weather, **F** photo mode, **N** mute
 - Touch: left joystick, JUMP / USE buttons

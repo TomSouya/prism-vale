@@ -13,7 +13,12 @@
 // of rising air form a glide trial across the vale; the rainbow Prism Arch gates the lagoon
 // road, a golden beacon pillar marks the current quest target with its distance, flower
 // drifts colour the village green and a haloed sun disc cools into the moon after dusk;
-// birds and rabbits share the valley. A round minimap plus full map, compass, day/night cycle, rain and petal
+// birds and rabbits share the valley. The Festival Lantern Tree shades the village green
+// with forty paper lanterns and bunting, nine festival lanterns wait along the road to
+// be lit, and the shrine festival releases forty sky lanterns over the summit. Houses,
+// trees, bell-tower posts, arch pillars, echo stones and neighbours are solid bodies:
+// keeper and sail-cart slide around them and never clip through. Generative pentatonic
+// music-box plucks wander under the crossing. A round minimap plus full map, compass, day/night cycle, rain and petal
 // weather, 18 sun shards, 12 moon petals, photo mode, localStorage autosave and
 // synthesized WebAudio wind, chimes and bell tolls round it out. Keyboard and mouse on
 // desktop, joystick and buttons on touch screens.
@@ -48,7 +53,7 @@ requirePlayablePage(here);
 // table, the three bell towers, the sail-cart and the save key are present before handing
 // anything in — a truncated edit should fail here with a plain message, not in front of the judge.
 const pageText = readFileSync(join(here, 'game', 'index.html'), 'utf8');
-for (const marker of ['Prism Vale', 'QUESTS', 'BELLS', 'sail-cart', 'prism-vale-save-v1', 'Mint Meadows', 'Coral Dunes', 'Lavender Highlands', 'Starfall Hollow', 'moonPetals', 'Pip the cartographer', 'Scarf glide', 'fireflies', 'Wind rings', 'Prism Arch']) {
+for (const marker of ['Prism Vale', 'QUESTS', 'BELLS', 'sail-cart', 'prism-vale-save-v1', 'Mint Meadows', 'Coral Dunes', 'Lavender Highlands', 'Starfall Hollow', 'moonPetals', 'Pip the cartographer', 'Scarf glide', 'fireflies', 'Wind rings', 'Prism Arch', 'Festival Lantern Tree', 'festivalLanterns', 'releaseSkyLanterns', 'resolveCollisions']) {
   if (!pageText.includes(marker)) {
     throw new Error(`Prism Vale cannot start: game/index.html is missing "${marker}", the valley is incomplete.`);
   }
